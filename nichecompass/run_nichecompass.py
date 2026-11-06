@@ -30,7 +30,7 @@ from nichecompass.utils import (add_gps_from_gp_dict_to_adata,
                                 filter_and_combine_gp_dict_gps_v2)
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from common.anndata_io import (REPO_ROOT, anndata_from_csv, load_config, package_versions, require_file,
+from common.anndata_io import (REPO_ROOT, anndata_from_csv, anndata_from_prepared, load_config, package_versions, require_file,
                                resolve, write_metadata)
 
 VENDOR = REPO_ROOT / "vendor" / "nichecompass"
@@ -57,6 +57,8 @@ def load_input(cfg: dict):
         adata = sc.read_h5ad(require_file(resolve(inp["path"]), "h5ad"))
     elif t == "csv":
         adata = anndata_from_csv(inp)
+    elif t == "prepared":
+        adata = anndata_from_prepared(inp.get("paths") or inp["path"])
     else:
         raise ValueError(f"unknown input.type {t}")
     return adata

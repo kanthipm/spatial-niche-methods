@@ -1,0 +1,16 @@
+name: xenium_mouse_brain_10x
+technology: Xenium v1 (248-gene mouse brain panel)
+species: mouse
+source: https://cf.10xgenomics.com/samples/xenium/1.0.2/Xenium_V1_FF_Mouse_Brain_Coronal_Subset_CTX_HP/Xenium_V1_FF_Mouse_Brain_Coronal_Subset_CTX_HP_outs.zip
+  (matrix + cells.csv downloaded separately)
+coordinate_units: micron
+samples:
+- id: sample1
+  path: datasets/xenium_mouse_brain_10x/prepared/sample1
+neighbourhood:
+  k: 15.0
+  radius_um: 50.0
+  note: single-cell imaging; use kNN k=15 or 50 um radius
+genes: all (targeted panel)
+cell_type_column: ~
+reference_label_column: ~

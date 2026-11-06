@@ -82,6 +82,25 @@ build_spe <- function(cfg) {
     if (!inherits(se, "SpatialExperiment")) stop("RDS must contain a SpatialExperiment")
     return(se)
   }
+  if (inp$type == "prepared") {   # datasets/README.md format; one folder or a list of folders (one per sample)
+    dirs <- resolve(unlist(if (!is.null(inp$paths)) inp$paths else inp$path))
+    parts <- lapply(dirs, function(d) {
+      for (f in c("counts.mtx", "genes.tsv", "cells.tsv", "cells.csv")) if (!file.exists(file.path(d, f))) stop("prepared sample folder missing ", f, ": ", d)
+      m <- as(readMM(file.path(d, "counts.mtx")), "CsparseMatrix")
+      dimnames(m) <- list(readLines(file.path(d, "genes.tsv")), readLines(file.path(d, "cells.tsv")))
+      md <- as.data.frame(fread(file.path(d, "cells.csv"))); rownames(md) <- as.character(md$cell_id)
+      if (!identical(rownames(md), colnames(m))) stop("cells.csv order does not match cells.tsv in ", d)
+      list(m = m, md = md)
+    })
+    genes <- Reduce(intersect, lapply(parts, function(p) rownames(p$m)))
+    gcm <- do.call(cbind, lapply(parts, function(p) p$m[genes, , drop = FALSE]))
+    md <- do.call(rbind, lapply(parts, function(p) p$md))
+    if (anyDuplicated(colnames(gcm))) stop("duplicated cell ids across prepared samples")
+    locs <- as.matrix(md[, c("x", "y")]); colnames(locs) <- c("sdimx", "sdimy"); storage.mode(locs) <- "double"
+    msg("prepared input: %d sample(s), %d genes x %d cells", length(dirs), nrow(gcm), ncol(gcm))
+    return(SpatialExperiment(assay = list(counts = gcm), spatialCoords = locs,
+                             colData = DataFrame(md[, setdiff(names(md), c("cell_id", "x", "y")), drop = FALSE])))
+  }
   inp$expression <- resolve(inp$expression); inp$coordinates <- resolve(inp$coordinates)
   if (!is.null(inp$features)) inp$features <- resolve(inp$features)
   if (!is.null(inp$barcodes)) inp$barcodes <- resolve(inp$barcodes)

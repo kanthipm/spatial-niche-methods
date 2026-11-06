@@ -23,6 +23,7 @@ graphcompass/      run_graphcompass.R, run_graphcompass.py, README.md
 nichecompass/      run_nichecompass.R, run_nichecompass.py, README.md
 common/            run_python_method.R (R -> venv launcher), anndata_io.py (config, CSV -> AnnData)
 config/            *_example.yaml (tested smoke tests), *_template.yaml (fill in for your data)
+datasets/          prepare scripts + prepared sample folders (datasets/README.md: the common input format)
 scripts/           setup_r.R, setup_python_envs.ps1 / .sh, make_example_csv.R
 vendor/            the official repositories as git submodules, pinned to the tested commits (unmodified)
 envs/              Python virtual environments (created by setup, not versioned)
@@ -67,7 +68,7 @@ Add `--run_id <name>` to write to a different output folder. Every run writes
 ## Running on your own data
 
 1. Copy the matching `config/*_template.yaml`, set `input` paths and column names, adjust parameters.
-2. Supported inputs (all three methods): `csv` = expression matrix CSV (genes x cells; first column gene names,
+2. Preferred: a prepared sample folder (`datasets/README.md`), `input: {type: prepared, path: ...}`; `datasets/xenium_glioma/prepare.R` builds them from the lab Seurat objects. Also supported: `csv` = expression matrix CSV (genes x cells; first column gene names,
    header = cell ids) + coordinates CSV (`cell_id, x, y[, z]`) + optional metadata CSV (`cell_id` + sample /
    cell type / condition columns). BANKSY also reads Matrix Market triplets and `SpatialExperiment` `.rds`;
    the Python methods also read `.h5ad` (AnnData with `obsm["spatial"]`). `data/example_csv/` shows the CSV layout.
@@ -85,6 +86,7 @@ Add `--run_id <name>` to write to a different output folder. Every run writes
 | Rtools 4.5 via winget, `R CMD INSTALL vendor/Banksy` (devel 1.9.5) | done, package loads |
 | BANKSY `config/banksy_example.yaml` (bundled hippocampus, lambda 0/0.2, leiden) | **passed**, 72 s, outputs in `outputs/banksy/hippocampus_example` |
 | BANKSY `banksy/run_banksy_seurat_example.R` (Seurat object, `SeuratWrappers::RunBanksy(lazy = TRUE)`, lambda 0.8, k_geom 30, 50 PCs, Louvain res 0.5; needs `remotes::install_github('satijalab/seurat-wrappers')` + `R.utils`) | **passed**, ~1 min, 23 clusters, outputs in `outputs/banksy/seurat_example` |
+| BANKSY `config/banksy_xenium_mouse_brain.yaml` (prepared 10x Xenium mouse brain subset, 248 genes, lambda 0.8, k_geom 30, 50 PCs, leiden 0.5 + smoothing) | **passed**, 152 s, 33,988 cells after QC, 17 domains (`outputs/banksy/xenium_mouse_brain_domains`) |
 | BANKSY `config/banksy_example_csv.yaml` (CSV input, lambda 0.8, smoothing, group) | **passed**, 35 s, 10,205 cells, 9 domains, cell ids preserved (`outputs/banksy/hippocampus_csv_domains`) |
 | GraphCompass env (Python 3.11, numpy 1.26, squidpy 1.6.5) | done; needed `setuptools<81` (pkg_resources) and `pyarrow<19` (numpy 1.x) on top of the package's own dependencies |
 | GraphCompass `config/graphcompass_example.yaml` (8 MIBI-TOF samples) | **partially verified, twice**: data download, validation, spatial graphs + per-sample neighbourhood enrichment, WL kernel (8x8 distance matrix) and filtration curves ran and were exported to `outputs/graphcompass/mibitof_example/native_results/`. Both attempts were then stopped by the Claude Code harness for low system memory during `gc.tl.distance.compare_conditions` (portrait; the package hard-codes 4 joblib workers of ~350 MB each, and the second attempt had reached 17 of 23 cell types after ~45 min of compute). The portrait export, neighbourhood GLM, plots, h5ad and `run_metadata.json` are therefore **not verified**. To finish it, run it from a normal terminal (outside Claude Code, which kills background jobs under memory pressure) with other applications closed: `Rscript graphcompass/run_graphcompass.R --config config/graphcompass_example.yaml`, or first try the lighter `config/graphcompass_example_quick.yaml` (4 samples, 3 cell types). |

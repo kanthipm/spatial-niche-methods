@@ -105,6 +105,45 @@ def anndata_from_csv(inp: dict) -> AnnData:
     return adata
 
 
+def anndata_from_prepared(paths) -> AnnData:
+    """Build an AnnData from one or more prepared sample folders (datasets/README.md format).
+
+    counts.mtx (genes x cells, raw integer) -> adata.X and adata.layers["counts"] (cells x genes, csr);
+    cells.csv -> adata.obs; x/y -> adata.obsm["spatial"]. Samples are concatenated on the shared gene set.
+    """
+    from scipy.io import mmread
+
+    if isinstance(paths, (str, Path)):
+        paths = [paths]
+    parts = []
+    for p in paths:
+        d = resolve(str(p))
+        for f in ("counts.mtx", "genes.tsv", "cells.tsv", "cells.csv"):
+            require_file(d / f, f"prepared sample file {f}")
+        X = sp.csr_matrix(mmread(d / "counts.mtx").T.astype(np.float32))
+        genes = pd.Index([l.rstrip("\n") for l in open(d / "genes.tsv", encoding="utf-8")])
+        cells = pd.Index([l.rstrip("\n") for l in open(d / "cells.tsv", encoding="utf-8")])
+        obs = pd.read_csv(d / "cells.csv", dtype={"cell_id": str}).set_index("cell_id")
+        if not obs.index.equals(cells):
+            raise ValueError(f"cells.csv order does not match cells.tsv in {d}")
+        spatial = obs[["x", "y"]].to_numpy(dtype=float)
+        a = AnnData(X=X, obs=obs.drop(columns=["x", "y"]), var=pd.DataFrame(index=genes))
+        a.obsm["spatial"] = spatial
+        parts.append(a)
+    if len(parts) == 1:
+        adata = parts[0]
+    else:
+        import anndata as ad
+        adata = ad.concat(parts, join="inner", merge="same")
+    if adata.obs_names.duplicated().any():
+        raise ValueError("duplicated cell ids across prepared samples")
+    for c in adata.obs.columns:
+        if adata.obs[c].dtype == object:
+            adata.obs[c] = adata.obs[c].astype("category")
+    adata.layers["counts"] = adata.X.copy()
+    return adata
+
+
 def package_versions(names: list[str]) -> dict:
     out = {}
     for n in names:

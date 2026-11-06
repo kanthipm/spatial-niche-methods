@@ -21,7 +21,7 @@ import squidpy as sq
 import graphcompass as gc
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from common.anndata_io import (anndata_from_csv, load_config, package_versions, require_file, resolve,
+from common.anndata_io import (anndata_from_csv, anndata_from_prepared, load_config, package_versions, require_file, resolve,
                                uns_to_json_safe, write_metadata)
 
 
@@ -49,6 +49,8 @@ def load_input(cfg: dict):
         adata = sc.read_h5ad(require_file(resolve(inp["path"]), "h5ad"))
     elif t == "csv":
         adata = anndata_from_csv(inp)
+    elif t == "prepared":
+        adata = anndata_from_prepared(inp.get("paths") or inp["path"])
     else:
         raise ValueError(f"unknown input.type {t}")
     return adata
