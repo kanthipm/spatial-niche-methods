@@ -1,8 +1,9 @@
 # Benchmark method set
 
 Status 2026-11-05. GraphCompass is kept in the repo (runnable wrappers) but is **not** part of the comparison:
-it compares spatial organisation between samples and does not label cells. Vendored and tested so far: BANKSY,
-NicheCompass. The others are to be vendored as submodules under `vendor/` with their own environments.
+it compares spatial organisation between samples and does not label cells. All nine methods below are vendored
+(submodules under `vendor/`), have their own environment, a config-driven runner writing the output contract, and a
+smoke config on the prepared Xenium mouse brain sample; test results are in the README test report.
 
 | method | official code | paper | language / stack | input | output | cell-type labels | multi-sample |
 |---|---|---|---|---|---|---|---|

@@ -52,3 +52,4 @@ outputs/<method>/<run_id>/
 | 2026-11-05 | output contract: labels.csv / embedding.csv + `check_outputs.py` + `plot_labels.R` | |
 | 2026-11-05 | NicheCompass on prepared Xenium (smoke) | 15 niches, 5 min CPU |
 | 2026-11-05 | CellCharter vendored (submodule v0.3.9), env, runner from the CosMx tutorial, smoke on prepared Xenium | 10 clusters (AutoK), 97 s |
+| 2026-11-05 | STAGATE, GraphST, BASS, CytoCommunity, scNiche vendored (submodules) + envs + runners from the authors' tutorials; GraphSAGE baseline written; BANKSY lambda 0.2 pseudo cell types added to the Xenium stand-in | smoke runs of STAGATE (epoch 49/100), GraphST (clustering), BASS (MCMC), CytoCommunity (Step2), GraphSAGE were all killed by the Claude Code memory guard when run concurrently on the laptop: rerun one at a time. scNiche blocked locally (DGL wheels unreachable) |

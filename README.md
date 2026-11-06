@@ -7,6 +7,12 @@ Ready-to-run setups of three spatial-transcriptomics methods using the authors' 
 | **BANKSY** | spatially-aware cell typing and tissue-domain segmentation (clusters per cell/spot) | [prabhakarlab/Banksy](https://github.com/prabhakarlab/Banksy) `devel` @ `77dcbf4`, v1.9.5 | R | `banksy/run_banksy.R` |
 | **GraphCompass** | differential analysis of spatial organisation *between samples/conditions* (no per-cell clusters) | [theislab/graphcompass](https://github.com/theislab/graphcompass) `main` @ `8bdd09b`, v0.2.5 | Python 3.11 | `graphcompass/run_graphcompass.R` -> `run_graphcompass.py` |
 | **CellCharter** | niches from scVI embedding + spatial neighbourhood aggregation + GMM, cluster number by stability | [CSOgroup/cellcharter](https://github.com/CSOgroup/cellcharter) v0.3.9 | Python 3.12 (scvi-tools) | `cellcharter/run_cellcharter.R` -> `run_cellcharter.py` |
+| **STAGATE** | spatial domains via graph attention auto-encoder on a radius/KNN net | [QIFEIDKN/STAGATE_pyG](https://github.com/QIFEIDKN/STAGATE_pyG) `ae1158c` | Python 3.10 (torch + PyG) | `stagate/run_stagate.R` -> `run_stagate.py` |
+| **GraphST** | spatial domains via graph self-supervised contrastive learning (dense n x n adjacency: O(n^2) memory) | [JinmiaoChenLab/GraphST](https://github.com/JinmiaoChenLab/GraphST) `d62b0b7` | Python 3.10 (torch) | `graphst/run_graphst.R` -> `run_graphst.py` |
+| **BASS** | Bayesian joint cell typing + domain detection, multi-sample; C and R fixed in advance | [zhengli09/BASS](https://github.com/zhengli09/BASS) v1.1.0.17 | R (Rcpp) | `bass/run_bass.R` |
+| **CytoCommunity** | tissue cellular neighbourhoods from cell-type labels + coordinates (no expression); GraphConv + MinCut pooling, ensemble by majority vote | [tanlabcode/CytoCommunity](https://github.com/tanlabcode/CytoCommunity) `13bd3e6` | Python 3.10 (torch + PyG) + R diceR | `cytocommunity/run_cytocommunity.R` -> `run_cytocommunity.py` |
+| **scNiche** | niches from a multi-view graph autoencoder (own expression, neighbour cell-type composition, neighbour expression); needs cell-type labels | [ZJUFanLab/scNiche](https://github.com/ZJUFanLab/scNiche) `98069f8` | Python 3.10 (torch + DGL) | `scniche/run_scniche.R` -> `run_scniche.py` |
+| **GraphSAGE baseline** | our minimal SAGEConv graph auto-encoder on the spatial KNN graph + Leiden (baseline, not a published method) | `graphsage/run_graphsage.py` | Python (reuses `envs/stagate`) | `graphsage/run_graphsage.R` |
 | **NicheCompass** | niche identification via interpretable gene-program embeddings (graph VAE) | [Lotfollahi-lab/nichecompass](https://github.com/Lotfollahi-lab/nichecompass) `main` @ `5bf7d2a0`, v0.3.3 | Python 3.10 (PyTorch/PyG) | `nichecompass/run_nichecompass.R` -> `run_nichecompass.py` |
 
 Method set and benchmark plan: `METHODS.md`. Every entry point is an R script that reads a YAML config. The two Python methods are run in their own
@@ -23,6 +29,9 @@ banksy/            run_banksy.R (config runner), run_banksy_seurat_example.R, ru
 graphcompass/      run_graphcompass.R, run_graphcompass.py, README.md
 nichecompass/      run_nichecompass.R, run_nichecompass.py, README.md
 cellcharter/       run_cellcharter.R, run_cellcharter.py, README.md
+stagate/ graphst/ scniche/ cytocommunity/ graphsage/   same layout (R launcher -> python runner, README.md)
+bass/              run_bass.R (native R), README.md
+docs/              BENCHMARK_DESIGN.md (layers, output contract, fairness rules, process log)
 common/            run_python_method.R (R -> venv launcher), anndata_io.py (config, CSV -> AnnData)
 config/            *_example.yaml (tested smoke tests), *_template.yaml (fill in for your data)
 datasets/          prepare scripts + prepared sample folders (datasets/README.md: the common input format)
@@ -66,6 +75,14 @@ $R = "C:\Program Files\R\R-4.6.1\bin\Rscript.exe"
 & $R banksy\run_banksy.R             --config config\banksy_xenium_mouse_brain.yaml
 & $R nichecompass\run_nichecompass.R --config config\nichecompass_xenium_mouse_brain.yaml
 & $R cellcharter\run_cellcharter.R   --config config\cellcharter_xenium_mouse_brain.yaml
+& $R stagate\run_stagate.R           --config config\stagate_xenium_mouse_brain.yaml
+& $R graphst\run_graphst.R           --config config\graphst_xenium_mouse_brain.yaml
+& $R bass\run_bass.R                 --config config\bass_xenium_mouse_brain.yaml
+& $R banksy\run_banksy.R             --config config\banksy_xenium_mouse_brain_celltypes.yaml   # pseudo cell types for the next two
+& $R datasets\xenium_mouse_brain_10x\add_cell_types.R
+& $R cytocommunity\run_cytocommunity.R --config config\cytocommunity_xenium_mouse_brain.yaml
+& $R scniche\run_scniche.R           --config config\scniche_xenium_mouse_brain.yaml           # needs DGL (see scniche/README.md)
+& $R graphsage\run_graphsage.R       --config config\graphsage_xenium_mouse_brain.yaml
 & envs\graphcompass\Scripts\python.exe scripts\check_outputs.py --all               # output contract check
 ```
 
@@ -100,6 +117,17 @@ Add `--run_id <name>` to write to a different output folder. Every run writes
 | NicheCompass `config/nichecompass_xenium_mouse_brain.yaml` (prepared Xenium, 4,000 cells, 8 epochs CPU, k=15 graph) | **passed**, 5 min, 15 niches, contract check ok |
 | CellCharter env (Python 3.12, cellcharter 0.3.9, scvi-tools 1.5.2, torch 2.15 CPU) | done |
 | CellCharter `config/cellcharter_xenium_mouse_brain.yaml` (prepared Xenium, 8,000 cells, scVI 30 epochs, AutoK 2-10, 3 runs) | **passed**, 97 s, best k = 10 (stability still rising at 10; widen the range for real runs), contract check ok |
+| STAGATE env (Python 3.10, torch 2.6 CPU, PyG 2.8) | done, imports OK |
+| STAGATE `config/stagate_xenium_mouse_brain.yaml` (36,553 cells, radius 50 um net = 27.8 neighbours/cell, 100 epochs CPU) | **interrupted**: preprocessing + spatial net OK, training reached epoch 49/100 (~25 s/epoch with 4 other jobs running) when Claude Code stopped all background jobs for low system memory. Rerun alone: `Rscript stagate/run_stagate.R --config config/stagate_xenium_mouse_brain.yaml` |
+| GraphST env (Python 3.10, torch 2.6 CPU, POT) | done, imports OK |
+| GraphST `config/graphst_xenium_mouse_brain.yaml` (5,000-cell subsample, 100 epochs) | **interrupted**: training finished (embedding 5000 x 248 in 2.5 min); stopped during the authors' Leiden resolution search for 10 clusters (same memory stop). Rerun alone |
+| BASS install (vendor/BASS 1.1.0.17 + SPARK, GIGrvg, harmony, label.switching, diceR) | done |
+| BASS `config/bass_xenium_mouse_brain.yaml` (8,000 cells, C=15, R=10, burnin 500, nsample 1000) | **interrupted** during MCMC (same memory stop). Rerun alone |
+| CytoCommunity env (torch 2.6 CPU + PyG) | done; runner also needs `anndata`/`pyyaml` (added to setup) |
+| CytoCommunity `config/cytocommunity_xenium_mouse_brain.yaml` (36,553 cells, 25 pseudo cell types, KNN 30, 10 TCNs, 3 runs x 300 epochs) | **interrupted**: Step1 graph built (1.2 M edges); stopped in Step2 training (same memory stop). Rerun alone |
+| scNiche env | **blocked on this machine**: DGL has no Windows wheels on PyPI and https://data.dgl.ai (the only Windows wheel source) is unreachable here (TLS handshake fails). Runner written from the STARmap tutorial, untested. On Linux `uv pip install dgl` works |
+| GraphSAGE baseline `config/graphsage_xenium_mouse_brain.yaml` | **interrupted** at start (same memory stop). Rerun alone |
+| BANKSY `config/banksy_xenium_mouse_brain_celltypes.yaml` (lambda 0.2 cell typing, all 36,553 cells) + `add_cell_types.R` | **passed**, 193 s, 25 clusters written as pseudo `cell_type` for scNiche / CytoCommunity tests |
 | NicheCompass env (Python 3.10, torch 2.6.0+cpu, PyG 2.8.1, torch_sparse/scatter CPU wheels) | done, imports OK |
 | NicheCompass `config/nichecompass_example.yaml` (4,000 cells, 8 epochs, CPU) | **passed** (third attempt, run alone): 100 prior GPs (OmniPath + MEBOCOST), 185 active GPs, 12 niches, differential GP tests, model saved, all CSVs in `outputs/nichecompass/starmap_smoke_test/`. Total 36 min on this machine (an earlier attempt trained the same 8 epochs in 61 s before being killed, so the slow run reflects memory pressure, not the method). Two earlier attempts were stopped: once by the harness for low memory while GraphCompass ran concurrently, once because scanpy Leiden needs `igraph`/`leidenalg` (now installed by the setup script). |
 
@@ -114,5 +142,5 @@ Issues found and handled (details in the method READMEs and the runner source):
 - R's `yaml` reader turns bare `y`/`n` into booleans (YAML 1.1); the BANKSY runner keeps them as strings so
   coordinate columns named `y` work. Quote them in configs anyway.
 
-Run the two Python examples one at a time on a 16 GB machine; the GraphCompass portrait step is the memory- and time-hungry part. Not tested here: GPU training, NicheNet gene programs (large Zenodo download; `nichenet: false` in the smoke
+Run the examples ONE AT A TIME on a 16 GB machine (five concurrent smoke runs exhausted memory and were killed on 2026-11-05); the GraphCompass portrait step is the memory- and time-hungry part. Not tested here: GPU training, NicheNet gene programs (large Zenodo download; `nichenet: false` in the smoke
 test), the full 67-sample GraphCompass tutorial, the Linux/macOS setup script, BANKSY `use_agf: true`.
