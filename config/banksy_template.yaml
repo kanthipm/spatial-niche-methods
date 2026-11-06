@@ -1,0 +1,53 @@
+# Template for running BANKSY on your own data. Copy, fill in the paths, then:
+#   Rscript banksy/run_banksy.R --config config/my_banksy.yaml
+
+run_id: my_dataset_banksy
+output_dir: outputs/banksy
+
+input:
+  # Option A: expression CSV (rows = genes, first column = gene name, header = cell ids) + coordinates CSV
+  type: csv
+  expression: data/my_dataset/counts.csv
+  # Option B: 10x-style Matrix Market triplet (genes x cells)
+  # type: mtx
+  # expression: data/my_dataset/matrix.mtx
+  # features: data/my_dataset/features.tsv      # one gene per line (first column used)
+  # barcodes: data/my_dataset/barcodes.tsv      # one cell id per line
+  # Option C: a saved SpatialExperiment
+  # type: rds
+  # path: data/my_dataset/spe.rds
+
+  coordinates: data/my_dataset/coordinates.csv  # CSV with id + x + y (+ z) columns
+  coordinate_columns: {id: cell_id, x: "x", y: "y", z: null}
+  metadata: null                                # optional CSV with cell_id + any columns (e.g. sample_id, cell_type)
+
+assay_name: counts
+qc:
+  enabled: false
+  total_counts_quantiles: [0.05, 0.98]
+normalize: true
+
+banksy:
+  # Recommended by the authors (README): single-cell-resolution technologies ->
+  #   cell typing lambda = 0.2, domain segmentation lambda = 0.8 (k_geom 30, npcs 50 in the vignette).
+  # Visium v1/v2 55um spots -> lambda = 0.2, k_geom = 18 for domain segmentation.
+  mode: domain_segmentation
+  lambda: [0.8]
+  k_geom: 30
+  npcs: 50
+  use_agf: false
+  lazy: true
+  spatial_mode: kNN_median
+  group: null                     # e.g. sample_id (must exist in metadata) for multi-sample data
+  seed: 1000
+
+clustering:
+  algo: leiden
+  k_neighbors: 50
+  resolution: [0.6]
+  connect_clusters: true
+  smooth_labels: true
+  smooth_k: 15
+
+umap: true
+save_rds: true

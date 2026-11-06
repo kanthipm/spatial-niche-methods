@@ -1,0 +1,59 @@
+# Template for running GraphCompass on your own data. Copy, edit, then:
+#   Rscript graphcompass/run_graphcompass.R --config config/my_graphcompass.yaml
+# GraphCompass compares spatial organisation ACROSS SAMPLES/CONDITIONS, so the data must contain
+# several samples, each with exactly one condition label, plus a cell-type annotation per cell.
+
+run_id: my_dataset_graphcompass
+output_dir: outputs/graphcompass
+
+input:
+  # Option A: AnnData file with obsm["spatial"] and the obs columns named below
+  type: h5ad
+  path: data/my_dataset/data.h5ad
+  # Option B: CSV files (expression genes x cells or cells x genes, coordinates, metadata with the obs columns)
+  # type: csv
+  # expression: data/my_dataset/counts.csv
+  # orientation: genes_x_cells
+  # coordinates: data/my_dataset/coordinates.csv
+  # coordinate_columns: {id: cell_id, x: "x", y: "y", z: null}
+  # metadata: data/my_dataset/metadata.csv     # must contain cell_id + library/cell-type/condition columns
+
+spatial_key: spatial
+keys:
+  library_key: sample_id
+  cluster_key: cell_type
+  condition_key: condition
+
+preprocess:
+  normalize_total: true                 # set both to false if the matrix is already normalised/log-transformed
+  log1p: true
+
+filter:
+  condition_values: null
+  max_samples: null
+
+spatial_graph:                          # squidpy.gr.spatial_neighbors kwargs; e.g. {coord_type: grid, n_neighs: 6} for Visium
+  coord_type: generic
+  delaunay: true
+
+analyses:
+  wl_kernel: {enabled: true, num_iterations: 3}
+  filtration_curves: {enabled: true}
+  distance: {enabled: true, method: portrait, cell_types: null, max_depth: 500}
+  neighborhood_enrichment:
+    enabled: true
+    n_perms: 1000
+    seed: 0
+    glm:
+      enabled: true
+      subject_key: null                 # e.g. patient_id when several samples come from one subject
+      formula: "value ~ subject_id + variable * condition"
+      reference_condition: control
+
+plots:
+  enabled: true
+  control_group: control
+  filtration_node_labels: []            # cell types to show in the filtration-curve plot
+  filtration_right: null
+
+save_h5ad: true

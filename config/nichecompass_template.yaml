@@ -1,0 +1,64 @@
+# Template for running NicheCompass on your own data with the tutorial's default settings. Copy, edit, then:
+#   Rscript nichecompass/run_nichecompass.R --config config/my_nichecompass.yaml
+# Training 400 epochs on ~100k cells is a GPU job (CPU works but takes hours).
+
+run_id: my_dataset_nichecompass
+output_dir: outputs/nichecompass
+species: mouse                            # mouse | human (gene symbols are upper-cased internally)
+
+input:
+  # Option A: AnnData with raw counts in layers["counts"] (or X) and coordinates in obsm["spatial"]
+  type: h5ad
+  path: data/my_dataset/data.h5ad
+  # Option B: CSV files
+  # type: csv
+  # expression: data/my_dataset/counts.csv          # raw integer counts
+  # orientation: genes_x_cells
+  # coordinates: data/my_dataset/coordinates.csv
+  # coordinate_columns: {id: cell_id, x: "x", y: "y", z: null}
+  # metadata: data/my_dataset/metadata.csv
+  counts_layer: counts                    # null if raw counts are in X (CSV input always fills layers["counts"])
+  spatial_key: spatial
+  cell_type_key: cell_type                # or null
+  sample_key: sample_id                   # or null for a single sample
+  subsample_n_obs: null
+
+gene_programs:
+  cache_dir: data/nichecompass/gene_programs
+  omnipath: true
+  nichenet: true
+  nichenet_keep_target_genes_ratio: 1.0
+  nichenet_max_n_target_genes_per_gp: 250
+  mebocost: true
+  min_genes_per_gp: 2
+  min_source_genes_per_gp: 1
+  min_target_genes_per_gp: 1
+
+spatial_graph:
+  n_neighbors: 4
+
+model:
+  conv_layer_encoder: gcnconv
+  active_gp_thresh_ratio: 0.01
+  n_addon_gp: 100
+  cat_covariates_keys: null               # [sample_id] to integrate several samples (sample-integration tutorial)
+  seed: 0
+
+training:
+  n_epochs: 400
+  n_epochs_all_gps: 25
+  lr: 0.001
+  lambda_edge_recon: 500000.0
+  lambda_gene_expr_recon: 300.0
+  lambda_l1_masked: 0.0
+  lambda_l1_addon: 30.0
+  edge_batch_size: 1024
+  n_sampled_neighbors: 4
+  use_cuda_if_available: true
+  verbose: false
+
+analysis:
+  leiden_resolution: 0.4
+  umap: true
+  differential_gp_tests: true
+  log_bayes_factor_thresh: 2.3

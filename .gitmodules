@@ -1,0 +1,10 @@
+[submodule "vendor/Banksy"]
+	path = vendor/Banksy
+	url = https://github.com/prabhakarlab/Banksy.git
+	branch = devel
+[submodule "vendor/graphcompass"]
+	path = vendor/graphcompass
+	url = https://github.com/theislab/graphcompass.git
+[submodule "vendor/nichecompass"]
+	path = vendor/nichecompass
+	url = https://github.com/Lotfollahi-lab/nichecompass.git

@@ -1,0 +1,57 @@
+# NicheCompass smoke test on the authors' tutorial data (STARmap PLUS mouse CNS, batch1,
+# 91,246 cells x 1,022 genes; downloaded from the Google Drive link in the tutorial on first use).
+#
+# This config SUBSAMPLES cells and trains for very few epochs so it runs on CPU in minutes.
+# It only checks that the pipeline works; use config/nichecompass_template.yaml values
+# (n_epochs: 400, no subsampling, GPU) for real analyses.
+
+run_id: starmap_smoke_test
+output_dir: outputs/nichecompass
+species: mouse
+
+input:
+  type: tutorial_starmap_plus_mouse_cns   # tutorial_starmap_plus_mouse_cns | h5ad | csv
+  cache_path: data/nichecompass/spatial_omics/starmap_plus_mouse_cns_batch1.h5ad
+  counts_layer: counts                    # layer with raw counts (null = use adata.X)
+  spatial_key: spatial
+  cell_type_key: Main_molecular_cell_type # optional; used for niche composition
+  sample_key: batch                       # optional; per-sample graphs when >1 sample
+  subsample_n_obs: 4000                   # null = all cells
+
+gene_programs:
+  cache_dir: data/nichecompass/gene_programs   # downloaded networks are cached here
+  omnipath: true                          # OmniPath ligand-receptor GPs (downloaded via the omnipath API)
+  nichenet: false                         # NicheNet v2 GPs (Zenodo download, several hundred MB) - on in the tutorial
+  mebocost: true                          # bundled enzyme-sensor GPs
+  min_genes_per_gp: 2
+  min_source_genes_per_gp: 1
+  min_target_genes_per_gp: 1
+
+spatial_graph:
+  n_neighbors: 4
+
+model:
+  conv_layer_encoder: gcnconv             # gcnconv | gatv2conv (tutorial: gatv2conv if enough compute)
+  active_gp_thresh_ratio: 0.01
+  n_addon_gp: 100                         # de novo GPs
+  cat_covariates_keys: null               # e.g. [batch] for multi-sample integration
+  seed: 0
+
+training:
+  n_epochs: 8                             # tutorial: 400
+  n_epochs_all_gps: 2                     # tutorial: 25
+  lr: 0.001
+  lambda_edge_recon: 500000.0
+  lambda_gene_expr_recon: 300.0
+  lambda_l1_masked: 0.0
+  lambda_l1_addon: 30.0
+  edge_batch_size: 512                    # tutorial: 1024 (single sample) / 4096 (integration)
+  n_sampled_neighbors: 4
+  use_cuda_if_available: true
+  verbose: false
+
+analysis:
+  leiden_resolution: 0.4
+  umap: true
+  differential_gp_tests: true
+  log_bayes_factor_thresh: 2.3

@@ -1,0 +1,54 @@
+# Lighter GraphCompass smoke test: 4 samples and the portrait distance restricted to 3 cell types,
+# so the cell-type-subgraph step (the expensive one; 4 joblib workers) finishes in a few minutes.
+# Everything else is identical to graphcompass_example.yaml.
+
+run_id: mibitof_quick
+output_dir: outputs/graphcompass
+
+input:
+  type: builtin_mibitof_breast_cancer
+  cache_path: data/graphcompass/mibitof_breast_cancer.h5ad
+
+spatial_key: spatial
+keys:
+  library_key: Point_Num
+  cluster_key: phenotype
+  condition_key: Status
+
+preprocess:
+  normalize_total: true
+  log1p: true
+
+filter:
+  condition_values: [case, ctrl, normal]
+  max_samples: 4
+
+spatial_graph:
+  coord_type: generic
+  delaunay: true
+
+analyses:
+  wl_kernel: {enabled: true, num_iterations: 3}
+  filtration_curves: {enabled: true}
+  distance:
+    enabled: true
+    method: portrait
+    cell_types: [MYOEP, MONO, MACS]
+    max_depth: 500
+  neighborhood_enrichment:
+    enabled: true
+    n_perms: 1000
+    seed: 0
+    glm:
+      enabled: true
+      subject_key: null
+      formula: "value ~ subject_id + variable * condition"
+      reference_condition: normal
+
+plots:
+  enabled: true
+  control_group: normal
+  filtration_node_labels: [MYOEP, MONO, MACS]
+  filtration_right: 4
+
+save_h5ad: true

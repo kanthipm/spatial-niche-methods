@@ -1,0 +1,38 @@
+# BANKSY example run on the dataset bundled with the Banksy R package
+# (Banksy::hippocampus, mouse hippocampus VeraFISH, 129 genes x 10,944 cells).
+# Workflow = package README "Quick start" (cell typing, lambda = 0.2).
+
+run_id: hippocampus_example
+output_dir: outputs/banksy        # relative paths are resolved from the repo root
+
+input:
+  type: builtin_hippocampus       # builtin_hippocampus | builtin_rings | rds | csv | mtx
+  # For your own data, see config/banksy_template.yaml
+
+assay_name: counts                # assay to run BANKSY on when normalize: false
+qc:
+  enabled: true                   # drop cells outside total-count quantiles (as in README)
+  total_counts_quantiles: [0.05, 0.98]
+normalize: true                   # scuttle::computeLibraryFactors + normalizeCounts(log = FALSE) -> "normcounts"
+
+banksy:
+  mode: cell_typing               # label only; lambda is what matters: 0.2 cell typing, 0.8 domain segmentation
+  lambda: [0.0, 0.2]              # several values are allowed; each gives its own PCA/UMAP/cluster columns
+  k_geom: 15
+  npcs: 20
+  use_agf: false                  # azimuthal Gabor filter (M=1); requires lazy: false
+  lazy: true                      # lazy PCA (default & recommended in Banksy >= 1.9.2)
+  spatial_mode: kNN_median
+  group: null                     # colData column with sample ids for multi-sample runs (per-sample kNN/scaling)
+  seed: 1000
+
+clustering:
+  algo: leiden                    # leiden | louvain | kmeans | mclust
+  k_neighbors: 50
+  resolution: [1.2]
+  connect_clusters: true          # Banksy::connectClusters to harmonise labels across runs
+  smooth_labels: false            # Banksy::smoothLabels kNN label smoothing (domain segmentation)
+  smooth_k: 15
+
+umap: true
+save_rds: true                    # also write the full SpatialExperiment (spe.rds)

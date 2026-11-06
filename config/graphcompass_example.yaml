@@ -1,0 +1,60 @@
+# GraphCompass example on the authors' MIBI-TOF breast cancer dataset (Risom et al.),
+# downloaded by gc.datasets.mibitof_breast_cancer() from figshare on first use (~69,672 cells x 59 markers).
+# Mirrors notebooks/tutorials/MIBITOF_breast_cancer.ipynb.
+#
+# NOTE: this config subsets to the first 8 samples so the smoke test finishes in minutes.
+# Set filter.max_samples: null to reproduce the full tutorial (67 samples; portrait distances take long).
+
+run_id: mibitof_example
+output_dir: outputs/graphcompass
+
+input:
+  type: builtin_mibitof_breast_cancer      # builtin_mibitof_breast_cancer | h5ad | csv
+  cache_path: data/graphcompass/mibitof_breast_cancer.h5ad
+
+spatial_key: spatial
+keys:
+  library_key: Point_Num                   # obs column: sample / image / library id
+  cluster_key: phenotype                   # obs column: cell type labels
+  condition_key: Status                    # obs column: condition per sample
+
+preprocess:
+  normalize_total: true
+  log1p: true
+
+filter:
+  condition_values: [case, ctrl, normal]   # tutorial discards the "ipsinv" patients
+  max_samples: 8                           # null = all samples
+
+spatial_graph:                             # passed to squidpy.gr.spatial_neighbors
+  coord_type: generic
+  delaunay: true
+
+analyses:
+  wl_kernel:
+    enabled: true
+    num_iterations: 3
+  filtration_curves:
+    enabled: true
+  distance:
+    enabled: true
+    method: portrait                       # portrait | diffusion
+    cell_types: null                       # null = all cell types in cluster_key
+    max_depth: 500
+  neighborhood_enrichment:
+    enabled: true
+    n_perms: 1000
+    seed: 0
+    glm:
+      enabled: true
+      subject_key: null                    # obs column for patient/subject; null = library_key
+      formula: "value ~ subject_id + variable * condition"
+      reference_condition: normal
+
+plots:
+  enabled: true
+  control_group: normal
+  filtration_node_labels: [MYOEP, MONO, MACS]
+  filtration_right: 4
+
+save_h5ad: true
