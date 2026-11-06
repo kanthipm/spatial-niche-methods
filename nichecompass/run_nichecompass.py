@@ -247,11 +247,13 @@ def main() -> int:
     cols = [niche_key] + [c for c in (cell_type_key, sample_key) if c]
     niches = obs[cols].copy(); niches.insert(0, "cell_id", obs.index)
     niches.rename(columns={niche_key: "niche"}).to_csv(out_dir / "niches.csv", index=False)
+    pd.DataFrame({"cell_id": obs.index, "label": obs[niche_key].astype(str).values}).to_csv(out_dir / "labels.csv", index=False)  # output contract
 
     active_gps = list(model.get_active_gps())
     latent = model.get_latent_representation(only_active_gps=True)
     cols_l = active_gps if latent.shape[1] == len(active_gps) else [f"latent_{i}" for i in range(latent.shape[1])]
     pd.DataFrame(latent, index=obs.index, columns=cols_l).rename_axis("cell_id").to_csv(out_dir / "latent_active_gps.csv")
+    pd.DataFrame(latent, index=obs.index, columns=cols_l).rename_axis("cell_id").to_csv(out_dir / "embedding.csv")  # output contract
     pd.Series(active_gps, name="gp_name").to_csv(out_dir / "active_gp_names.csv", index=False)
     if "X_umap" in model.adata.obsm:
         pd.DataFrame(model.adata.obsm["X_umap"], index=obs.index, columns=["UMAP1", "UMAP2"]).rename_axis("cell_id").to_csv(out_dir / "umap.csv")

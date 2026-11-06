@@ -1,0 +1,52 @@
+# Benchmark design and process log
+
+Three layers, each usable alone, glued by one input format and one output contract.
+
+```
+datasets/<name>/prepare.R     raw -> prepared sample folders         (layer 1, input contract: datasets/README.md)
+<method>/run_<method>.*       YAML config -> outputs/<method>/<run>  (layer 2, one runner per method, authors' code)
+benchmark/                    grid -> metrics -> ranked summary      (layer 3, not built yet)
+```
+
+## Output contract (every runner)
+
+```
+outputs/<method>/<run_id>/
+  labels.csv          cell_id, label           final per-cell label (niche / domain)
+  coordinates.csv     cell_id, x, y            (BANKSY writes sdimx/sdimy; both accepted)
+  embedding.csv       cell_id, <numeric...>    latent space used for clustering (omitted by label-only methods)
+  run_metadata.json   method, run_id, status, runtime_sec, config, package versions, n_cells, label_column ...
+  + the method's native outputs, untouched
+```
+
+`python scripts/check_outputs.py --all` verifies the contract for every run folder. `Rscript scripts/plot_labels.R
+<run_dir>` draws the tissue map from it. Metrics (layer 3) will read only these files.
+
+## Fairness rules (decided 2026-11-05)
+
+- Raw integer counts in the prepared folders; each method normalises its own way (that is part of the method).
+- Same cell set per dataset for every method: filtering happens in `prepare`, never in a runner, except each
+  method's own documented QC (recorded in `run_metadata.json`).
+- Neighbourhood scale per dataset in `dataset.yaml` (`k`, `radius_um`); runners take it from their config, which is
+  generated per dataset so all methods see the same neighbourhood.
+- Gene rule: all genes for targeted panels (Xenium, STARmap); top 3000 HVGs for whole-transcriptome (Visium).
+- Equal resolution: a target number of niches per dataset (= number of reference labels where they exist; fixed,
+  e.g. 8-10, on unlabelled data). Each method's resolution is tuned to hit it before scoring.
+- Seeds: 3 per method x dataset for stability.
+
+## Testing
+
+- Every runner has a smoke config on a small dataset (`config/*_example*.yaml`); `scripts/run_all_examples.ps1`.
+- Every run folder passes `scripts/check_outputs.py`.
+- The full grid runs on the cluster; locally each piece is proven on small data.
+
+## Process log
+
+| date | step | result |
+|---|---|---|
+| 2026-10-14 | BANKSY, GraphCompass, NicheCompass runners + envs; smoke tests | BANKSY, NicheCompass pass; GraphCompass portrait step too heavy for the dev laptop (see README) |
+| 2026-10-27 | BANKSY on the lab Xenium Seurat objects (cluster) | blocked by R 4.2.2; fixed by the R 4.4.2 Apptainer image; `banksy/run_banksy_xenium_seurat.R` |
+| 2026-11-05 | method set fixed (`METHODS.md`): + CellCharter, scNiche, GraphST, STAGATE, BASS, CytoCommunity, GraphSAGE baseline; GraphCompass dropped from comparison | |
+| 2026-11-05 | GitHub repo, vendor as submodules | https://github.com/kanthipm/spatial-niche-methods |
+| 2026-11-05 | layer 1: prepared format, `xenium_mouse_brain_10x` (local stand-in) and `xenium_glioma` (cluster) loaders, `prepared` input type in all runners | mouse brain: 248 genes x 36,553 cells prepared; BANKSY on it: 17 domains, 152 s |
+| 2026-11-05 | output contract: labels.csv / embedding.csv + `check_outputs.py` + `plot_labels.R` | |

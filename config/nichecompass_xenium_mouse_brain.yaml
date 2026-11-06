@@ -1,0 +1,52 @@
+# NicheCompass smoke run on the prepared 10x Xenium mouse brain subset (datasets/xenium_mouse_brain_10x).
+# Subsampled + few epochs so it runs on CPU; for real runs use the template values (400 epochs, GPU, all cells).
+run_id: xenium_mouse_brain_smoke
+output_dir: outputs/nichecompass
+species: mouse
+
+input:
+  type: prepared
+  path: datasets/xenium_mouse_brain_10x/prepared/sample1
+  counts_layer: counts
+  spatial_key: spatial
+  cell_type_key: null                     # this dataset has no cell-type labels
+  sample_key: sample_id
+  subsample_n_obs: 4000
+
+gene_programs:
+  cache_dir: data/nichecompass/gene_programs
+  omnipath: true
+  nichenet: false
+  mebocost: true
+  min_genes_per_gp: 2
+  min_source_genes_per_gp: 1
+  min_target_genes_per_gp: 1
+
+spatial_graph:
+  n_neighbors: 15                         # dataset.yaml neighbourhood k (single-cell imaging)
+
+model:
+  conv_layer_encoder: gcnconv
+  active_gp_thresh_ratio: 0.01
+  n_addon_gp: 100
+  cat_covariates_keys: null
+  seed: 0
+
+training:
+  n_epochs: 8
+  n_epochs_all_gps: 2
+  lr: 0.001
+  lambda_edge_recon: 500000.0
+  lambda_gene_expr_recon: 300.0
+  lambda_l1_masked: 0.0
+  lambda_l1_addon: 30.0
+  edge_batch_size: 512
+  n_sampled_neighbors: 4
+  use_cuda_if_available: true
+  verbose: false
+
+analysis:
+  leiden_resolution: 0.4
+  umap: false
+  differential_gp_tests: false
+  log_bayes_factor_thresh: 2.3

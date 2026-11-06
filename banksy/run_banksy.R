@@ -190,6 +190,11 @@ ids <- colnames(se)
 cl_df <- data.frame(cell_id = ids, as.data.frame(colData(se)[, cnames, drop = FALSE]), check.names = FALSE)
 for (nm in cnames) cl_df[[paste0(nm, "_n")]] <- NULL
 fwrite(cl_df, file.path(out_dir, "clusters.csv"))
+# output contract (datasets/README.md / docs/BENCHMARK_DESIGN.md): labels.csv = final label per cell, embedding.csv
+label_col <- if (any(grepl("_smooth$", cnames))) tail(grep("_smooth$", cnames, value = TRUE), 1) else tail(cnames, 1)
+fwrite(data.frame(cell_id = ids, label = colData(se)[[label_col]]), file.path(out_dir, "labels.csv"))
+emb_name <- grep("^PCA_", reducedDimNames(se), value = TRUE)[1]
+if (!is.na(emb_name)) fwrite(data.frame(cell_id = ids, reducedDim(se, emb_name), check.names = FALSE), file.path(out_dir, "embedding.csv"))
 for (rd in reducedDimNames(se)) {
   m <- reducedDim(se, rd)
   fwrite(data.frame(cell_id = ids, m, check.names = FALSE), file.path(out_dir, paste0("embedding_", rd, ".csv")))
@@ -201,7 +206,7 @@ meta <- list(
   method = "BANKSY", package = "Banksy", package_version = as.character(packageVersion("Banksy")),
   r_version = R.version.string, run_id = cfg$run_id, config_file = normalizePath(opt$config),
   config = cfg, n_cells = ncol(se), n_genes = nrow(se), assay_used = aname,
-  cluster_columns = cnames, n_clusters = lapply(setNames(cnames, cnames), function(n) length(unique(colData(se)[[n]]))),
+  cluster_columns = cnames, label_column = label_col, embedding = emb_name, n_clusters = lapply(setNames(cnames, cnames), function(n) length(unique(colData(se)[[n]]))),
   reduced_dims = reducedDimNames(se), runtime_sec = as.numeric(difftime(Sys.time(), t0, units = "secs")),
   timestamp = format(t0, "%Y-%m-%dT%H:%M:%S%z"), status = "success")
 write_json(meta, file.path(out_dir, "run_metadata.json"), auto_unbox = TRUE, pretty = TRUE, null = "null")
