@@ -8,7 +8,7 @@ Ready-to-run setups of three spatial-transcriptomics methods using the authors' 
 | **GraphCompass** | differential analysis of spatial organisation *between samples/conditions* (no per-cell clusters) | [theislab/graphcompass](https://github.com/theislab/graphcompass) `main` @ `8bdd09b`, v0.2.5 | Python 3.11 | `graphcompass/run_graphcompass.R` -> `run_graphcompass.py` |
 | **NicheCompass** | niche identification via interpretable gene-program embeddings (graph VAE) | [Lotfollahi-lab/nichecompass](https://github.com/Lotfollahi-lab/nichecompass) `main` @ `5bf7d2a0`, v0.3.3 | Python 3.10 (PyTorch/PyG) | `nichecompass/run_nichecompass.R` -> `run_nichecompass.py` |
 
-Every entry point is an R script that reads a YAML config. The two Python methods are run in their own
+Method set and benchmark plan: `METHODS.md`. Every entry point is an R script that reads a YAML config. The two Python methods are run in their own
 isolated virtual environments (`envs/graphcompass`, `envs/nichecompass`); the R launcher
 (`common/run_python_method.R`) just calls that environment's interpreter with the config. The runners only
 orchestrate the authors' own functions, in the order used by their README / tutorial notebooks, and write
@@ -18,7 +18,7 @@ standard CSV outputs next to the native results. Method details, inputs and outp
 ## Layout
 
 ```
-banksy/            run_banksy.R, README.md
+banksy/            run_banksy.R (config runner), run_banksy_seurat_example.R, run_banksy_xenium_seurat.R (cluster), authors' quick start / domain scripts, README.md
 graphcompass/      run_graphcompass.R, run_graphcompass.py, README.md
 nichecompass/      run_nichecompass.R, run_nichecompass.py, README.md
 common/            run_python_method.R (R -> venv launcher), anndata_io.py (config, CSV -> AnnData)
