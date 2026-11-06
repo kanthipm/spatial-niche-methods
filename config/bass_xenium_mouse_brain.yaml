@@ -1,0 +1,33 @@
+# BASS smoke run on the prepared 10x Xenium mouse brain subset. Short MCMC + subsample so it finishes in minutes;
+# the vignette uses burnin 2000 / nsample 5000 (createBASSObject defaults) on full samples.
+run_id: xenium_mouse_brain_smoke
+output_dir: outputs/bass
+seed: 0
+
+input:
+  type: prepared
+  path: datasets/xenium_mouse_brain_10x/prepared/sample1   # or paths: [...] for multi-sample (BASS is built for it)
+  cell_type_key: null
+  subsample_n_obs: 8000
+
+bass:
+  C: 15                    # number of cell types (must be set in advance)
+  R: 10                    # number of spatial domains (must be set in advance)
+  init_method: kmeans      # kmeans | mclust
+  beta_method: SW          # SW = estimate the spatial interaction parameter; fix = use `beta`
+  beta: 1
+  k: 4                     # minimum neighbours per cell (authors' default)
+  burnin: 500              # vignette: 2000
+  nsample: 1000            # vignette: 5000
+
+preprocess:                # BASS.preprocess
+  doLogNormalize: true
+  geneSelect: hvgs         # hvgs | sparkx (sparkx = SPARK-X spatially variable genes, vignette default)
+  nHVG: 2000               # capped at the number of genes (248 here)
+  nSE: 3000
+  doPCA: true
+  scaleFeature: false      # vignette uses FALSE for Visium / STARmap
+  doBatchCorrect: true     # only applied with > 1 sample (harmony)
+  nPC: 20
+
+save_rds: false

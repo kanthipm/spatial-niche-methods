@@ -11,3 +11,18 @@
 [submodule "vendor/cellcharter"]
 	path = vendor/cellcharter
 	url = https://github.com/CSOgroup/cellcharter.git
+[submodule "vendor/scNiche"]
+	path = vendor/scNiche
+	url = https://github.com/ZJUFanLab/scNiche.git
+[submodule "vendor/GraphST"]
+	path = vendor/GraphST
+	url = https://github.com/JinmiaoChenLab/GraphST.git
+[submodule "vendor/STAGATE_pyG"]
+	path = vendor/STAGATE_pyG
+	url = https://github.com/QIFEIDKN/STAGATE_pyG.git
+[submodule "vendor/BASS"]
+	path = vendor/BASS
+	url = https://github.com/zhengli09/BASS.git
+[submodule "vendor/CytoCommunity"]
+	path = vendor/CytoCommunity
+	url = https://github.com/tanlabcode/CytoCommunity.git

@@ -1,0 +1,35 @@
+# scNiche smoke run on the prepared 10x Xenium mouse brain subset (uses the BANKSY-derived pseudo cell types in
+# cells.csv, see datasets/xenium_mouse_brain_10x/add_cell_types.R). Tutorial (STARmap) values: k_cutoff 30,
+# lr 0.01, epochs 100, n_comps 10, kmeans to the number of reference layers.
+run_id: xenium_mouse_brain_smoke
+output_dir: outputs/scniche
+
+input:
+  type: prepared
+  path: datasets/xenium_mouse_brain_10x/prepared/sample1
+  counts_layer: counts
+  spatial_key: spatial
+  sample_key: sample_id
+  cell_type_key: cell_type
+  subsample_n_obs: 10000
+
+preprocess:
+  target_sum: 10000
+
+spatial_graph:
+  mode: KNN                 # KNN | Radius
+  k_cutoff: 30              # tutorial value
+  rad_cutoff: 20
+  is_pca: true
+  n_comps: 10
+
+training:
+  lr: 0.01
+  epochs: 50                # tutorial: 100
+  use_cuda_if_available: true
+
+clustering:
+  target_k: 10
+  method: kmeans            # kmeans (tutorial) | leiden
+  resolution: 0.5
+  n_neighbor: 20

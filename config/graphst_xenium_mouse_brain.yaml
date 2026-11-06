@@ -1,0 +1,40 @@
+# GraphST smoke run on the prepared 10x Xenium mouse brain subset.
+# GraphST keeps a dense cells x cells adjacency, so the smoke test subsamples to 5,000 cells; full-sample runs need
+# ~8 bytes x n^2 of RAM (36k cells ~ 10 GB per copy) -> run on the cluster or split the sample.
+run_id: xenium_mouse_brain_smoke
+output_dir: outputs/graphst
+seed: 41
+
+input:
+  type: prepared
+  path: datasets/xenium_mouse_brain_10x/prepared/sample1
+  counts_layer: counts
+  spatial_key: spatial
+  sample_key: sample_id
+  cell_type_key: null
+  subsample_n_obs: 5000
+
+preprocess:                    # = GraphST.preprocess.preprocess
+  n_top_genes: 3000            # HVG only applied when the data has more genes than this
+  target_sum: 10000
+
+spatial_graph:
+  n_neighbors: 3               # authors' default KNN size
+
+model:
+  datatype: Slide              # Stereo/Slide = KNN graph + sparse encoder path (single-cell imaging); 10X = Visium
+  epochs: 100                  # authors' default 600
+  learning_rate: 0.001
+  weight_decay: 0.0
+  dim_output: 64
+  alpha: 10
+  beta: 1
+  use_cuda_if_available: true
+
+clustering:                    # GraphST.utils.clustering: PCA(20) then resolution search to reach n_clusters
+  n_clusters: 10
+  method: leiden               # leiden | louvain (mclust needs R via rpy2)
+  refinement: false            # authors enable it for Visium only (needs a dense distance matrix)
+  res_start: 0.1
+  res_end: 3.0
+  res_increment: 0.01

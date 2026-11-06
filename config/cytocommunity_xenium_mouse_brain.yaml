@@ -1,0 +1,25 @@
+# CytoCommunity (unsupervised) smoke run on the prepared 10x Xenium mouse brain subset.
+# Needs a cell_type column: for this unlabelled dataset it is the BANKSY lambda=0.2 cell typing written by
+# datasets/xenium_mouse_brain_10x/add_cell_types.R (pseudo cell types for testing only).
+# Authors' tutorial values: KNN_K 69 (MERFISH), Num_TCN 9, Num_Run 20, Num_Epoch 3000, Loss_Cutoff -0.6.
+run_id: xenium_mouse_brain_smoke
+output_dir: outputs/cytocommunity
+seed: 0
+use_cuda_if_available: true
+rscript: "C:/Program Files/R/R-4.6.1/bin/Rscript.exe"   # for Step3 (diceR majority voting); "Rscript" if on PATH
+
+input:
+  type: prepared
+  path: datasets/xenium_mouse_brain_10x/prepared/sample1
+  cell_type_key: cell_type
+  subsample_n_obs: null
+
+hyperparameters:
+  KNN_K: 30                 # tutorial: 69 for MERFISH; scaled to Xenium cell density
+  Num_TCN: 10               # number of tissue cellular neighbourhoods (fixed in advance)
+  Num_Run: 3                # tutorial: 20 independent runs for the ensemble
+  Num_Epoch: 300            # tutorial: 3000
+  Embedding_Dimension: 128
+  Learning_Rate: 0.0001
+  Loss_Cutoff: -0.3         # tutorial: -0.6; runs ending above this are restarted (relaxed for the short smoke run)
+  max_restarts_per_run: 5

@@ -1,0 +1,38 @@
+# STAGATE smoke run on the prepared 10x Xenium mouse brain subset. Few epochs so it runs on CPU in minutes;
+# the tutorial trains 1000 epochs (set training.n_epochs: 1000 for real runs).
+run_id: xenium_mouse_brain_smoke
+output_dir: outputs/stagate
+seed: 0
+
+input:
+  type: prepared
+  path: datasets/xenium_mouse_brain_10x/prepared/sample1
+  counts_layer: counts
+  spatial_key: spatial
+  sample_key: sample_id          # one sample per run
+  cell_type_key: null
+  subsample_n_obs: null
+
+preprocess:                      # tutorial: filter_genes(min_cells=50), HVG seurat_v3 3000, normalize 1e4, log1p
+  min_cells: 50
+  n_top_genes: null              # null = all genes (targeted panel); 3000 for whole-transcriptome
+  target_sum: 10000
+
+spatial_net:                     # tutorial: rad_cutoff 50 (Slide-seq units); dataset.yaml: 50 um or k 15
+  rad_cutoff: 50
+  k_cutoff: null                 # set to use a KNN net instead of a radius net
+
+training:
+  n_epochs: 100                  # tutorial / function default: 1000
+  hidden_dims: [512, 30]
+  lr: 0.001
+  weight_decay: 0.0001
+  gradient_clipping: 5.0
+  use_cuda_if_available: true
+
+clustering:
+  method: louvain                # tutorial: louvain (mclust in the TF tutorials needs R via rpy2)
+  resolution: 0.5
+  umap: false
+
+save_h5ad: false

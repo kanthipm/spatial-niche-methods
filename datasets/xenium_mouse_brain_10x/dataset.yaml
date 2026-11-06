@@ -12,5 +12,6 @@ neighbourhood:
   radius_um: 50.0
   note: single-cell imaging; use kNN k=15 or 50 um radius
 genes: all (targeted panel)
-cell_type_column: ~
+cell_type_column: cell_type
 reference_label_column: ~
+cell_type_source: BANKSY lambda=0.2 leiden clusters (pseudo cell types, test use only)

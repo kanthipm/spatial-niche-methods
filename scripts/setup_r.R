@@ -19,3 +19,15 @@ if (!pkgbuild::has_build_tools(debug = FALSE))
   stop("Build tools (Rtools) not found: install Rtools, or use BiocManager::install('Banksy') for the release binary")
 remotes::install_local(file.path(root, "vendor", "Banksy"), upgrade = "never", force = TRUE)
 cat("Banksy", as.character(packageVersion("Banksy")), "installed\n")
+
+# ---- BASS (vendor/BASS, Rcpp) + SPARK (GitHub, for geneSelect = "sparkx") + diceR (CytoCommunity Step3)
+cran2 <- need(c("GIGrvg", "harmony", "label.switching", "mclust", "RcppDist", "RcppArmadillo", "diceR"))
+if (length(cran2)) install.packages(cran2)
+if (!requireNamespace("SPARK", quietly = TRUE)) remotes::install_github("xzhoulab/SPARK", upgrade = "never")
+remotes::install_local(file.path(root, "vendor", "BASS"), upgrade = "never", force = TRUE)
+cat("BASS", as.character(packageVersion("BASS")), "installed\n")
+
+# ---- Seurat path for BANKSY (RunBanksy): SeuratWrappers from GitHub needs R.utils first
+if (!requireNamespace("Seurat", quietly = TRUE)) install.packages("Seurat")
+if (!requireNamespace("R.utils", quietly = TRUE)) install.packages("R.utils")
+if (!requireNamespace("SeuratWrappers", quietly = TRUE)) remotes::install_github("satijalab/seurat-wrappers", upgrade = "never")

@@ -1,0 +1,35 @@
+# BANKSY cell-typing mode (lambda 0.2) on the prepared Xenium mouse brain subset. Its labels are used as
+# pseudo cell types for the methods that need a cell_type column (scNiche, CytoCommunity) on this unlabelled
+# dataset: datasets/xenium_mouse_brain_10x/add_cell_types.R copies them into prepared/sample1/cells.csv.
+run_id: xenium_mouse_brain_celltypes
+output_dir: outputs/banksy
+
+input:
+  type: prepared
+  path: datasets/xenium_mouse_brain_10x/prepared/sample1
+
+assay_name: counts
+qc:
+  enabled: false           # keep every prepared cell so the labels cover the whole sample
+normalize: true
+
+banksy:
+  mode: cell_typing
+  lambda: [0.2]
+  k_geom: 15
+  npcs: 20
+  use_agf: false
+  lazy: true
+  spatial_mode: kNN_median
+  group: null
+  seed: 1000
+
+clustering:
+  algo: leiden
+  k_neighbors: 50
+  resolution: [0.8]
+  connect_clusters: false
+  smooth_labels: false
+
+umap: false
+save_rds: false
