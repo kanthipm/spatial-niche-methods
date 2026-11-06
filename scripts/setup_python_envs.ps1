@@ -27,4 +27,10 @@ uv pip install --python $nc -e vendor\nichecompass
 uv pip install --python $nc "setuptools<81" pyyaml squidpy gdown igraph leidenalg   # igraph+leidenalg for scanpy Leiden
 & $nc -W ignore -c "import nichecompass, torch, torch_sparse; print('nichecompass', nichecompass.__version__, 'torch', torch.__version__, 'cuda', torch.cuda.is_available())"
 
+# ---- CellCharter (requires-python >=3.12; scvi-tools via the [transcriptomics] extra; torch CPU from PyPI)
+uv venv envs\cellcharter --python 3.12
+$cc = "envs\cellcharter\Scripts\python.exe"
+uv pip install --python $cc -e "vendor\cellcharter[transcriptomics]" pyyaml
+& $cc -W ignore -c "import cellcharter, scvi, torch; print('cellcharter', cellcharter.__version__, 'scvi', scvi.__version__, 'torch', torch.__version__)"
+
 Write-Host "Done. For a CUDA build of NicheCompass replace the two torch/pyg lines with the CUDA index URLs from vendor/nichecompass/docs/installation.md"

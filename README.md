@@ -6,6 +6,7 @@ Ready-to-run setups of three spatial-transcriptomics methods using the authors' 
 |---|---|---|---|---|
 | **BANKSY** | spatially-aware cell typing and tissue-domain segmentation (clusters per cell/spot) | [prabhakarlab/Banksy](https://github.com/prabhakarlab/Banksy) `devel` @ `77dcbf4`, v1.9.5 | R | `banksy/run_banksy.R` |
 | **GraphCompass** | differential analysis of spatial organisation *between samples/conditions* (no per-cell clusters) | [theislab/graphcompass](https://github.com/theislab/graphcompass) `main` @ `8bdd09b`, v0.2.5 | Python 3.11 | `graphcompass/run_graphcompass.R` -> `run_graphcompass.py` |
+| **CellCharter** | niches from scVI embedding + spatial neighbourhood aggregation + GMM, cluster number by stability | [CSOgroup/cellcharter](https://github.com/CSOgroup/cellcharter) v0.3.9 | Python 3.12 (scvi-tools) | `cellcharter/run_cellcharter.R` -> `run_cellcharter.py` |
 | **NicheCompass** | niche identification via interpretable gene-program embeddings (graph VAE) | [Lotfollahi-lab/nichecompass](https://github.com/Lotfollahi-lab/nichecompass) `main` @ `5bf7d2a0`, v0.3.3 | Python 3.10 (PyTorch/PyG) | `nichecompass/run_nichecompass.R` -> `run_nichecompass.py` |
 
 Method set and benchmark plan: `METHODS.md`. Every entry point is an R script that reads a YAML config. The two Python methods are run in their own
@@ -21,6 +22,7 @@ standard CSV outputs next to the native results. Method details, inputs and outp
 banksy/            run_banksy.R (config runner), run_banksy_seurat_example.R, run_banksy_xenium_seurat.R (cluster), authors' quick start / domain scripts, README.md
 graphcompass/      run_graphcompass.R, run_graphcompass.py, README.md
 nichecompass/      run_nichecompass.R, run_nichecompass.py, README.md
+cellcharter/       run_cellcharter.R, run_cellcharter.py, README.md
 common/            run_python_method.R (R -> venv launcher), anndata_io.py (config, CSV -> AnnData)
 config/            *_example.yaml (tested smoke tests), *_template.yaml (fill in for your data)
 datasets/          prepare scripts + prepared sample folders (datasets/README.md: the common input format)
@@ -60,6 +62,11 @@ $R = "C:\Program Files\R\R-4.6.1\bin\Rscript.exe"
 & $R graphcompass\run_graphcompass.R --config config\graphcompass_example_quick.yaml  # MIBI-TOF, 4 samples, 3 cell types, downloads 240 MB
 & $R graphcompass\run_graphcompass.R --config config\graphcompass_example.yaml        # 8 samples; portrait step ~1 h on 4 cores
 & $R nichecompass\run_nichecompass.R --config config\nichecompass_example.yaml  # STARmap subset, 8 epochs CPU, downloads 123 MB
+& $R datasets\xenium_mouse_brain_10x\prepare.R                                   # prepared Xenium sample (downloads ~15 MB)
+& $R banksy\run_banksy.R             --config config\banksy_xenium_mouse_brain.yaml
+& $R nichecompass\run_nichecompass.R --config config\nichecompass_xenium_mouse_brain.yaml
+& $R cellcharter\run_cellcharter.R   --config config\cellcharter_xenium_mouse_brain.yaml
+& envs\graphcompass\Scripts\python.exe scripts\check_outputs.py --all               # output contract check
 ```
 
 Add `--run_id <name>` to write to a different output folder. Every run writes
@@ -90,6 +97,9 @@ Add `--run_id <name>` to write to a different output folder. Every run writes
 | BANKSY `config/banksy_example_csv.yaml` (CSV input, lambda 0.8, smoothing, group) | **passed**, 35 s, 10,205 cells, 9 domains, cell ids preserved (`outputs/banksy/hippocampus_csv_domains`) |
 | GraphCompass env (Python 3.11, numpy 1.26, squidpy 1.6.5) | done; needed `setuptools<81` (pkg_resources) and `pyarrow<19` (numpy 1.x) on top of the package's own dependencies |
 | GraphCompass `config/graphcompass_example.yaml` (8 MIBI-TOF samples) | **partially verified, twice**: data download, validation, spatial graphs + per-sample neighbourhood enrichment, WL kernel (8x8 distance matrix) and filtration curves ran and were exported to `outputs/graphcompass/mibitof_example/native_results/`. Both attempts were then stopped by the Claude Code harness for low system memory during `gc.tl.distance.compare_conditions` (portrait; the package hard-codes 4 joblib workers of ~350 MB each, and the second attempt had reached 17 of 23 cell types after ~45 min of compute). The portrait export, neighbourhood GLM, plots, h5ad and `run_metadata.json` are therefore **not verified**. To finish it, run it from a normal terminal (outside Claude Code, which kills background jobs under memory pressure) with other applications closed: `Rscript graphcompass/run_graphcompass.R --config config/graphcompass_example.yaml`, or first try the lighter `config/graphcompass_example_quick.yaml` (4 samples, 3 cell types). |
+| NicheCompass `config/nichecompass_xenium_mouse_brain.yaml` (prepared Xenium, 4,000 cells, 8 epochs CPU, k=15 graph) | **passed**, 5 min, 15 niches, contract check ok |
+| CellCharter env (Python 3.12, cellcharter 0.3.9, scvi-tools 1.5.2, torch 2.15 CPU) | done |
+| CellCharter `config/cellcharter_xenium_mouse_brain.yaml` (prepared Xenium, 8,000 cells, scVI 30 epochs, AutoK 2-10, 3 runs) | **passed**, 97 s, best k = 10 (stability still rising at 10; widen the range for real runs), contract check ok |
 | NicheCompass env (Python 3.10, torch 2.6.0+cpu, PyG 2.8.1, torch_sparse/scatter CPU wheels) | done, imports OK |
 | NicheCompass `config/nichecompass_example.yaml` (4,000 cells, 8 epochs, CPU) | **passed** (third attempt, run alone): 100 prior GPs (OmniPath + MEBOCOST), 185 active GPs, 12 niches, differential GP tests, model saved, all CSVs in `outputs/nichecompass/starmap_smoke_test/`. Total 36 min on this machine (an earlier attempt trained the same 8 epochs in 61 s before being killed, so the slow run reflects memory pressure, not the method). Two earlier attempts were stopped: once by the harness for low memory while GraphCompass ran concurrently, once because scanpy Leiden needs `igraph`/`leidenalg` (now installed by the setup script). |
 

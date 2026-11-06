@@ -1,0 +1,40 @@
+# CellCharter smoke run on the prepared 10x Xenium mouse brain subset. Subsampled + short scVI training so it
+# finishes on CPU in minutes; for real runs set subsample_n_obs: null and scvi.max_epochs: null (early stopping).
+run_id: xenium_mouse_brain_smoke
+output_dir: outputs/cellcharter
+seed: 12345
+
+input:
+  type: prepared
+  path: datasets/xenium_mouse_brain_10x/prepared/sample1
+  counts_layer: counts
+  spatial_key: spatial
+  sample_key: sample_id
+  cell_type_key: null
+  subsample_n_obs: 8000
+
+preprocess:                 # tutorial values
+  min_gene_counts: 3
+  min_cell_counts: 3
+  target_sum: 1000000
+
+scvi:
+  max_epochs: 30            # tutorial: null (early stopping, up to 400)
+  progress_bar: false
+  model_kwargs: null
+
+spatial_graph:              # tutorial: delaunay, percentile 99 (drops longest 1% of edges)
+  coord_type: generic
+  delaunay: true
+  percentile: 99
+
+aggregate:
+  n_layers: 3               # tutorial value
+
+clustering:
+  n_clusters_fixed: null    # set an integer to skip ClusterAutoK
+  n_clusters_range: [2, 10]
+  max_runs: 3               # tutorial: 10
+  convergence_tol: 0.001
+
+save_h5ad: false

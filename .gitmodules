@@ -8,3 +8,6 @@
 [submodule "vendor/nichecompass"]
 	path = vendor/nichecompass
 	url = https://github.com/Lotfollahi-lab/nichecompass.git
+[submodule "vendor/cellcharter"]
+	path = vendor/cellcharter
+	url = https://github.com/CSOgroup/cellcharter.git

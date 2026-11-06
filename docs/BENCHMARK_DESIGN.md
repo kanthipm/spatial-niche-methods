@@ -50,3 +50,5 @@ outputs/<method>/<run_id>/
 | 2026-11-05 | GitHub repo, vendor as submodules | https://github.com/kanthipm/spatial-niche-methods |
 | 2026-11-05 | layer 1: prepared format, `xenium_mouse_brain_10x` (local stand-in) and `xenium_glioma` (cluster) loaders, `prepared` input type in all runners | mouse brain: 248 genes x 36,553 cells prepared; BANKSY on it: 17 domains, 152 s |
 | 2026-11-05 | output contract: labels.csv / embedding.csv + `check_outputs.py` + `plot_labels.R` | |
+| 2026-11-05 | NicheCompass on prepared Xenium (smoke) | 15 niches, 5 min CPU |
+| 2026-11-05 | CellCharter vendored (submodule v0.3.9), env, runner from the CosMx tutorial, smoke on prepared Xenium | 10 clusters (AutoK), 97 s |

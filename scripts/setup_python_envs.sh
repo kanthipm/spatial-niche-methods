@@ -18,3 +18,8 @@ uv pip install --python $NC pyg_lib torch_scatter torch_sparse -f https://data.p
 uv pip install --python $NC -e vendor/nichecompass
 uv pip install --python $NC "setuptools<81" pyyaml squidpy gdown igraph leidenalg
 $NC -W ignore -c "import nichecompass, torch, torch_sparse; print('nichecompass', nichecompass.__version__, 'torch', torch.__version__)"
+
+uv venv envs/cellcharter --python 3.12
+CC=envs/cellcharter/bin/python
+uv pip install --python $CC -e "vendor/cellcharter[transcriptomics]" pyyaml
+$CC -W ignore -c "import cellcharter, scvi, torch; print('cellcharter', cellcharter.__version__, 'scvi', scvi.__version__, 'torch', torch.__version__)"
