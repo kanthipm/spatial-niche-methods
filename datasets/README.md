@@ -16,7 +16,9 @@ datasets/<dataset>/prepared/<sample_id>/
 ```
 
 `datasets/<dataset>/dataset.yaml` describes the whole dataset: technology, species, sample list, the spatial
-neighbourhood scale every method should use, the gene rule, and which columns hold cell types / reference labels.
+neighbourhood scale every method should use (`neighbourhood.k`, `radius_um` or `radius` in the data's own units),
+the gene rule (`n_top_genes`, absent = all genes), and which columns hold cell types / reference labels. The grid
+(`benchmark/run_grid.py`) reads these to fill every method's config.
 
 Rules applied by every `prepare` script:
 - drop cells with zero counts or missing coordinates; drop genes with zero counts across all cells
@@ -28,3 +30,5 @@ Rules applied by every `prepare` script:
 |---|---|---|---|---|
 | `xenium_mouse_brain_10x` | 10x public Xenium v1 mouse brain coronal subset (CTX + HP), 248 genes, 36,602 cells | local development stand-in for Xenium | none | none |
 | `xenium_glioma` | lab Xenium 5K SPLIT Seurat objects (cluster paths in `prepare.R`) | target data | `first_type` (RCTD) | none |
+| `starmap_plus_mouse_cns` | STARmap PLUS mouse CNS batch 1 (Shi et al. 2023; the NicheCompass tutorial h5ad), 1,022 genes x 91,246 cells; `prepare.py` | accuracy on imaging data | `Main_molecular_cell_type` (26) | `Main_molecular_tissue_region` (13); `sub_region` (57) for sub-region recovery |
+| `dlpfc` | 12 Visium sections, Maynard et al. 2021 (h5 from the spatialLIBD S3 bucket, positions + manual layer labels from LieberInstitute/HumanPilot); `prepare.py [--samples ...]` | accuracy, standard benchmark | none | cortical layers L1-L6 + WM (5 or 7 per section); unlabelled spots kept with an empty label |

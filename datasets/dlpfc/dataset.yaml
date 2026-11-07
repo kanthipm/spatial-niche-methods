@@ -1,0 +1,21 @@
+name: dlpfc
+technology: 10x Visium (55 um spots, 100 um centre-to-centre), human dorsolateral
+  prefrontal cortex
+species: human
+source: Maynard et al. 2021 (Nat Neurosci); h5 from spatial-dlpfc S3, positions +
+  layer labels from LieberInstitute/HumanPilot
+coordinate_units: micron (full-res pixels / (spot_diameter_fullres / 65 um))
+samples:
+- id: '151673'
+  path: datasets/dlpfc/prepared/151673
+neighbourhood:
+  k: 6
+  radius_um: 150
+  note: 'hexagonal spot grid: 6 direct neighbours at 100 um; radius 150 um = first
+    ring'
+genes: top 3000 HVG (whole transcriptome)
+n_top_genes: 3000
+cell_type_column: null
+reference_label_column: reference_label
+reference_label_source: manual cortical layer annotation ground_truth (Layer_1..Layer_6,
+  WM); 5 or 7 labels per section

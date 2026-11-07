@@ -37,24 +37,26 @@ def dataset_info(name: str) -> dict:
     return {"samples": [(s["id"], ROOT / s["path"]) for s in y["samples"]],
             "cell_type_column": y.get("cell_type_column"),
             "reference_label_column": y.get("reference_label_column"),
-            "k": (y.get("neighbourhood") or {}).get("k")}
+            "k": (y.get("neighbourhood") or {}).get("k"),
+            "radius": (y.get("neighbourhood") or {}).get("radius_um", (y.get("neighbourhood") or {}).get("radius")),
+            "n_top_genes": y.get("n_top_genes")}
 
 
 def n_distinct(sample_dir: Path, col: str) -> int:
     return int(pd.read_csv(sample_dir / "cells.csv", usecols=[col])[col].dropna().nunique())
 
 
-def build_runs(grid: dict, methods_cfg: dict, only_methods, only_datasets, only_seeds):
+def build_runs(grid: dict, methods_cfg: dict):
     runs = []
     for ds_name, ds_cfg in grid["datasets"].items():
-        if only_datasets and ds_name not in only_datasets:
-            continue
         if not (ROOT / "datasets" / ds_name / "dataset.yaml").exists():
             print(f"skip {ds_name}: no datasets/{ds_name}/dataset.yaml")
             continue
         info = dataset_info(ds_name)
         ct_col = info["cell_type_column"]
         k = ds_cfg.get("k", info["k"])
+        radius = ds_cfg.get("radius", info["radius"])
+        n_top_genes = ds_cfg.get("n_top_genes", info["n_top_genes"])
         for sid, sdir in info["samples"]:
             if not (sdir / "counts.mtx").exists():
                 print(f"skip {ds_name}/{sid}: not prepared ({sdir.relative_to(ROOT)})")
@@ -63,15 +65,11 @@ def build_runs(grid: dict, methods_cfg: dict, only_methods, only_datasets, only_
             if n_target == "reference":
                 n_target = n_distinct(sdir, info["reference_label_column"])
             for m in grid["methods"]:
-                if only_methods and m not in only_methods:
-                    continue
                 mc = methods_cfg[m]
                 if mc.get("required") and not ct_col:
                     print(f"skip {m} on {ds_name}: needs cell-type labels, dataset has none")
                     continue
                 for seed in grid["seeds"]:
-                    if only_seeds and seed not in only_seeds:
-                        continue
                     cfg = yaml.safe_load((BENCH / "templates" / f"{m}.yaml").read_text(encoding="utf-8"))
                     run_id = f"{ds_name}__{sid}__s{seed}"
                     cfg["run_id"] = run_id
@@ -84,6 +82,10 @@ def build_runs(grid: dict, methods_cfg: dict, only_methods, only_datasets, only_
                         set_path(cfg, mc["target_n"], int(n_target))
                     if mc.get("k") and k:
                         set_path(cfg, mc["k"], int(k))
+                    if mc.get("radius") and radius:
+                        set_path(cfg, mc["radius"], float(radius))
+                    if mc.get("hvg") and n_top_genes:
+                        set_path(cfg, mc["hvg"], int(n_top_genes))
                     if mc.get("cell_type"):
                         set_path(cfg, mc["cell_type"], ct_col)
                     if mc.get("n_cell_types") and ct_col:
@@ -130,13 +132,16 @@ def main():
     a = ap.parse_args()
     grid = yaml.safe_load(Path(a.grid).read_text(encoding="utf-8"))
     methods_cfg = yaml.safe_load((BENCH / "methods.yaml").read_text(encoding="utf-8"))
-    runs = build_runs(grid, methods_cfg, a.methods, a.datasets, a.seeds)
+    runs = build_runs(grid, methods_cfg)
+    selected = [r for r in runs if (not a.methods or r['method'] in a.methods) and (not a.datasets or r['dataset'] in a.datasets)
+                and (not a.seeds or r['seed'] in a.seeds)]
     rscript = find_rscript()
     log_dir = ROOT / "logs" / "grid"
     log_dir.mkdir(parents=True, exist_ok=True)
     for r in runs:
-        status, rt = run_status(ROOT / r["run_dir"])
-        r["status"], r["runtime_sec"] = status, rt
+        r["status"], r["runtime_sec"] = run_status(ROOT / r["run_dir"])
+    for r in selected:
+        status, rt = r["status"], r["runtime_sec"]
         if a.dry_run:
             continue
         if status == "success" and not a.force:
@@ -159,8 +164,9 @@ def main():
         w.writeheader()
         w.writerows(runs)
     n_ok = sum(r.get("status") == "success" for r in runs)
-    print(f"{len(runs)} runs in grid, {n_ok} successful; index: {out.relative_to(ROOT).as_posix()}")
-    return 0 if a.dry_run or n_ok == len(runs) else 1
+    n_sel_ok = sum(r.get("status") == "success" for r in selected)
+    print(f"{len(runs)} runs in grid ({n_ok} successful), {len(selected)} selected ({n_sel_ok} successful); index: {out.relative_to(ROOT).as_posix()}")
+    return 0 if a.dry_run or n_sel_ok == len(selected) else 1
 
 
 if __name__ == "__main__":

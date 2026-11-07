@@ -33,6 +33,9 @@ Python: any env with pandas, scipy, scikit-learn, pyyaml (`envs/stagate` or `env
 - neighbourhood size k where the method takes one (BANKSY k_geom, NicheCompass, CytoCommunity, scNiche,
   GraphSAGE); STAGATE keeps its radius net, CellCharter its Delaunay graph, GraphST / BASS their own defaults
   (authors' graph construction is part of the method).
+- radius for radius-graph methods (STAGATE) from `dataset.yaml` (`radius_um`, or `radius` in the data's units: STARmap's
+  radius is calibrated to ~28 neighbours per cell, what 50 um gives on Xenium); number of HVGs (`n_top_genes`, 3000 for
+  whole-transcriptome DLPFC) for methods with an HVG step (STAGATE, GraphST, BASS, GraphSAGE).
 - cell-type column passed to methods that use it; CytoCommunity and scNiche are skipped on datasets without one;
   BASS gets C = number of cell types.
 

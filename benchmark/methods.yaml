@@ -1,12 +1,13 @@
 # Where each runner's config keeps the knobs the grid sets (dot paths). null = the method has no such knob.
 # seed: random seed | target_n: number of niches (equal-resolution rule) | k: spatial neighbourhood size
 # cell_type: config key for the cell-type column (required = method cannot run without cell types)
+# radius: spatial radius knob (methods with a radius graph) | hvg: number-of-HVG knob (whole-transcriptome datasets)
 banksy:        {runner: banksy/run_banksy.R,               seed: banksy.seed,  target_n: clustering.target_n_clusters, k: banksy.k_geom,             cell_type: null}
 nichecompass:  {runner: nichecompass/run_nichecompass.R,   seed: model.seed,   target_n: analysis.target_n_clusters,   k: spatial_graph.n_neighbors, cell_type: input.cell_type_key}
 cellcharter:   {runner: cellcharter/run_cellcharter.R,     seed: seed,         target_n: clustering.n_clusters_fixed,  k: null,                      cell_type: input.cell_type_key}
-stagate:       {runner: stagate/run_stagate.R,             seed: seed,         target_n: clustering.target_n_clusters, k: null,                      cell_type: input.cell_type_key}
-graphst:       {runner: graphst/run_graphst.R,             seed: seed,         target_n: clustering.n_clusters,        k: null,                      cell_type: input.cell_type_key}
-bass:          {runner: bass/run_bass.R,                   seed: seed,         target_n: bass.R,                       k: null,                      cell_type: input.cell_type_key, n_cell_types: bass.C}
+stagate:       {runner: stagate/run_stagate.R,             seed: seed,         target_n: clustering.target_n_clusters, k: null,                      cell_type: input.cell_type_key, radius: spatial_net.rad_cutoff, hvg: preprocess.n_top_genes}
+graphst:       {runner: graphst/run_graphst.R,             seed: seed,         target_n: clustering.n_clusters,        k: null,                      cell_type: input.cell_type_key, hvg: preprocess.n_top_genes}
+bass:          {runner: bass/run_bass.R,                   seed: seed,         target_n: bass.R,                       k: null,                      cell_type: input.cell_type_key, n_cell_types: bass.C, hvg: preprocess.nHVG}
 cytocommunity: {runner: cytocommunity/run_cytocommunity.R, seed: seed,         target_n: hyperparameters.Num_TCN,      k: hyperparameters.KNN_K,     cell_type: input.cell_type_key, required: true}
 scniche:       {runner: scniche/run_scniche.R,             seed: seed,         target_n: clustering.target_k,          k: spatial_graph.k_cutoff,    cell_type: input.cell_type_key, required: true}
-graphsage:     {runner: graphsage/run_graphsage.R,         seed: seed,         target_n: clustering.target_n_clusters, k: spatial_graph.k,           cell_type: input.cell_type_key}
+graphsage:     {runner: graphsage/run_graphsage.R,         seed: seed,         target_n: clustering.target_n_clusters, k: spatial_graph.k,           cell_type: input.cell_type_key, hvg: preprocess.n_top_genes}

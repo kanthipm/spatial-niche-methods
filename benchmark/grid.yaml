@@ -6,14 +6,16 @@ datasets:
   xenium_mouse_brain_10x:
     n_niches: 10             # fixed target on unlabelled data (equal-resolution rule)
     k: 15                    # neighbourhood size passed to the methods that take one (dataset.yaml)
+    # radius / n_top_genes default to dataset.yaml (radius_um, n_top_genes); set here to override
   xenium_glioma:
     n_niches: 10
     k: 15
-  # dlpfc:                   # n_niches: reference -> number of reference labels per sample (cortical layers)
-  #   n_niches: reference
-  #   k: 6                   # Visium hexagonal grid
-  # starmap_plus:
-  #   n_niches: reference
-  #   k: 15
+  starmap_plus_mouse_cns:
+    n_niches: reference  # 13 main tissue regions; sub_region (57) kept for sub-region recovery
+    k: 15
+  dlpfc:
+    n_niches: reference  # cortical layers per section (5 or 7)
+    k: 6                 # Visium hexagonal grid
+    n_top_genes: 3000    # whole transcriptome -> gene rule
 overrides:                   # per-method config overrides applied to every run of that method (dot paths)
   graphst: {input.subsample_n_obs: 20000}   # dense n x n adjacency; remove when running with enough memory

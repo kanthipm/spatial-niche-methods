@@ -48,8 +48,8 @@ neighbourhood vectors or marked n/a. To be settled when the metrics module is bu
 
 | dataset | role | niche labels |
 |---|---|---|
-| DLPFC (12 Visium sections, spatialLIBD) | accuracy, standard benchmark | yes (layers) |
-| STARmap PLUS mouse CNS (NicheCompass tutorial data) | accuracy on imaging data, hierarchical region labels | yes |
+| DLPFC (12 Visium sections, spatialLIBD) - `datasets/dlpfc` | accuracy, standard benchmark | yes (layers) |
+| STARmap PLUS mouse CNS (NicheCompass tutorial data) - `datasets/starmap_plus_mouse_cns` | accuracy on imaging data, hierarchical region labels | yes (13 regions, 57 sub-regions) |
 | 4 glioma Xenium 5K samples (lab data) | target; label-free metrics, composition vs `first_type`, sub-region recovery | no |
 | simulated (optional) | exact truth, sensitivity to niche size / noise | exact |
 
