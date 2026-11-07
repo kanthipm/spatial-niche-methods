@@ -16,6 +16,7 @@ import csv
 import shutil
 import subprocess
 import sys
+import os
 from datetime import datetime
 from pathlib import Path
 
@@ -165,7 +166,10 @@ def main() -> int:
         run_number += 1
 
     # ---- Step3: majority voting over runs (authors' R code; diceR::majority_voting)
-    rscript = cfg.get("rscript", "Rscript")
+    # Rscript for Step3: RSCRIPT env var (cluster container wrapper) > config path if it exists > Rscript on PATH
+    rscript = os.environ.get("RSCRIPT") or cfg.get("rscript") or "Rscript"
+    if rscript != "Rscript" and not (Path(rscript).exists() or shutil.which(rscript)):
+        rscript = "Rscript"
     cmd = [rscript, str(REPO_ROOT / "cytocommunity" / "tcn_ensemble.R"), str(native)]
     log("Step3: " + " ".join(cmd))
     subprocess.run(cmd, check=True)

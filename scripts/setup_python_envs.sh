@@ -43,8 +43,8 @@ uv pip install --python $CY "numpy<2" pandas scikit-learn pyyaml anndata seaborn
 
 uv venv envs/scniche --python 3.10
 SN=envs/scniche/bin/python
-uv pip install --python $SN "torch==2.3.1" --index-url https://download.pytorch.org/whl/cpu
-uv pip install --python $SN dgl -f https://data.dgl.ai/wheels/torch-2.3/repo.html   # Linux: `uv pip install dgl` from PyPI also works
+uv pip install --python $SN "torch==2.2.2" --index-url https://download.pytorch.org/whl/cpu
+uv pip install --python $SN "dgl==2.1.0"   # PyPI wheel (Linux, torch 2.2); Windows has none, see scniche/README.md
 uv pip install --python $SN "numpy<2" scanpy squidpy scikit-misc scikit-learn scikit-image igraph leidenalg pyyaml tqdm seaborn "scipy<1.15"
 uv pip install --python $SN -e vendor/scNiche --no-deps
 $SN -W ignore -c "import scniche, dgl; print('scniche', scniche.__version__, 'dgl', dgl.__version__)"

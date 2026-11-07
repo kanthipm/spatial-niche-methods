@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Rscript inside the R 4.4.2 Apptainer image. Used for every R step and by CytoCommunity (RSCRIPT env var).
+source "$(dirname "${BASH_SOURCE[0]}")/env.sh"
+[ -f "$SIF" ] || { echo "Apptainer image not found: $SIF (set SIF in scripts/cluster/env.sh)" >&2; exit 1; }
+exec apptainer exec --env R_LIBS_USER="$R_LIBS_USER" "$SIF" Rscript "$@"

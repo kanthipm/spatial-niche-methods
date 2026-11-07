@@ -89,6 +89,28 @@ $R = "C:\Program Files\R\R-4.6.1\bin\Rscript.exe"
 Add `--run_id <name>` to write to a different output folder. Every run writes
 `outputs/<method>/<run_id>/run_metadata.json` (versions, config, status, runtime).
 
+## Running on the cluster (Linux, SLURM, Apptainer)
+
+The laptop runs out of memory on the full-size smoke tests and has no DGL wheel for scNiche, so the full set
+runs on the lab cluster. Untested as of 2026-11-06; the scripts are written to fail loudly at the first problem.
+
+```bash
+git clone --recurse-submodules https://github.com/kanthipm/spatial-niche-methods.git
+cd spatial-niche-methods
+# 1. point SIF at the R 4.4.2 image (the OnDemand Apptainer form lists it; or: find / -name 'ondemand_bioconductor-4.4.2.sif' 2>/dev/null)
+nano scripts/cluster/env.sh
+# 2. one-time setup on the login node: uv + Python envs, R packages into ~/R/bioc-4.4.2 (30-60 min)
+bash scripts/cluster/setup.sh
+# 3. smoke-test all nine methods on the public Xenium sample as a batch job (edit partition/account in the file)
+sbatch scripts/cluster/smoke.sbatch
+tail -f logs/smoke_<jobid>.out        # per-method logs in outputs/smoke_logs/
+```
+
+`scripts/cluster/Rscript` runs R inside the container; every R step and CytoCommunity's Step3 use it through the
+`RSCRIPT` variable. Python envs live outside the container (uv downloads its own interpreters). To run a single
+method: `source scripts/cluster/env.sh; $RSCRIPT stagate/run_stagate.R --config config/stagate_xenium_mouse_brain.yaml`.
+The glioma loader (`datasets/xenium_glioma/prepare.R`) also runs there: `$RSCRIPT datasets/xenium_glioma/prepare.R`.
+
 ## Running on your own data
 
 1. Copy the matching `config/*_template.yaml`, set `input` paths and column names, adjust parameters.
@@ -118,7 +140,7 @@ Add `--run_id <name>` to write to a different output folder. Every run writes
 | CellCharter env (Python 3.12, cellcharter 0.3.9, scvi-tools 1.5.2, torch 2.15 CPU) | done |
 | CellCharter `config/cellcharter_xenium_mouse_brain.yaml` (prepared Xenium, 8,000 cells, scVI 30 epochs, AutoK 2-10, 3 runs) | **passed**, 97 s, best k = 10 (stability still rising at 10; widen the range for real runs), contract check ok |
 | STAGATE env (Python 3.10, torch 2.6 CPU, PyG 2.8) | done, imports OK |
-| STAGATE `config/stagate_xenium_mouse_brain.yaml` (36,553 cells, radius 50 um net = 27.8 neighbours/cell, 100 epochs CPU) | **interrupted**: preprocessing + spatial net OK, training reached epoch 49/100 (~25 s/epoch with 4 other jobs running) when Claude Code stopped all background jobs for low system memory. Rerun alone: `Rscript stagate/run_stagate.R --config config/stagate_xenium_mouse_brain.yaml` |
+| STAGATE `config/stagate_xenium_mouse_brain.yaml` (36,553 cells, radius 50 um net = 27.8 neighbours/cell, 100 epochs CPU) | **not completed on this laptop** (2026-11-06): run 1 trained in 24 min, then clustering failed (scipy 1.15 removed `getnnz` used by scanpy; `louvain` package missing) -> fixed: `scipy<1.15` + `louvain` pinned in the setup scripts, runner now saves `embedding.csv` before clustering. Run 2 (alone) was stopped by the Claude Code memory guard (~5 GB free on a 16 GB laptop). Runs on the cluster (`scripts/cluster/`) |
 | GraphST env (Python 3.10, torch 2.6 CPU, POT) | done, imports OK |
 | GraphST `config/graphst_xenium_mouse_brain.yaml` (5,000-cell subsample, 100 epochs) | **interrupted**: training finished (embedding 5000 x 248 in 2.5 min); stopped during the authors' Leiden resolution search for 10 clusters (same memory stop). Rerun alone |
 | BASS install (vendor/BASS 1.1.0.17 + SPARK, GIGrvg, harmony, label.switching, diceR) | done |
