@@ -75,7 +75,9 @@ def build_runs(grid: dict, methods_cfg: dict, only_methods, only_datasets, only_
                     cfg = yaml.safe_load((BENCH / "templates" / f"{m}.yaml").read_text(encoding="utf-8"))
                     run_id = f"{ds_name}__{sid}__s{seed}"
                     cfg["run_id"] = run_id
-                    cfg["input"]["path"] = sdir.relative_to(ROOT).as_posix()
+                    # absolute paths: runners resolve relative paths differently (BANKSY: config dir; Python: repo root)
+                    cfg["input"]["path"] = sdir.resolve().as_posix()
+                    cfg["output_dir"] = (ROOT / "outputs" / m).resolve().as_posix()
                     if mc.get("seed"):
                         set_path(cfg, mc["seed"], int(seed))
                     if mc.get("target_n"):
@@ -95,6 +97,18 @@ def build_runs(grid: dict, methods_cfg: dict, only_methods, only_datasets, only_
                                  "n_target": n_target, "config": cfg_path.relative_to(ROOT).as_posix(),
                                  "run_dir": f"outputs/{m}/{run_id}", "runner": mc["runner"]})
     return runs
+
+
+def find_rscript() -> str:
+    """RSCRIPT env var (cluster container wrapper) > Rscript on PATH > newest R install under Program Files."""
+    if os.environ.get("RSCRIPT"):
+        return os.environ["RSCRIPT"]
+    if shutil.which("Rscript"):
+        return shutil.which("Rscript")
+    cands = sorted(Path(r"C:/Program Files/R").glob("R-*/bin/Rscript.exe")) if os.name == "nt" else []
+    if cands:
+        return str(cands[-1])
+    sys.exit("Rscript not found: set the RSCRIPT environment variable or add R to PATH")
 
 
 def run_status(run_dir: Path):
@@ -117,7 +131,7 @@ def main():
     grid = yaml.safe_load(Path(a.grid).read_text(encoding="utf-8"))
     methods_cfg = yaml.safe_load((BENCH / "methods.yaml").read_text(encoding="utf-8"))
     runs = build_runs(grid, methods_cfg, a.methods, a.datasets, a.seeds)
-    rscript = os.environ.get("RSCRIPT") or shutil.which("Rscript") or "Rscript"
+    rscript = find_rscript()
     log_dir = ROOT / "logs" / "grid"
     log_dir.mkdir(parents=True, exist_ok=True)
     for r in runs:
