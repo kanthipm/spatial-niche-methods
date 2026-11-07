@@ -16,6 +16,7 @@ sys.stdout.reconfigure(errors="replace")
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT))
 
+import numpy as np
 import pandas as pd  # noqa: E402
 import scanpy as sc  # noqa: E402
 import torch  # noqa: E402
@@ -53,7 +54,10 @@ def main() -> int:
     native = out_dir / "native_results"
     native.mkdir(parents=True, exist_ok=True)
     t0 = datetime.now()
-    sn.pp.set_seed()   # authors' fixed seed helper
+    sn.pp.set_seed()   # authors' fixed seed helper (123); overridden by `seed` in the config for multi-seed runs
+    seed = int(cfg.get("seed", 123))
+    import random, dgl, torch
+    random.seed(seed); np.random.seed(seed); torch.manual_seed(seed); dgl.random.seed(seed)
 
     inp = cfg["input"]
     adata = load_input(cfg)

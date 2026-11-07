@@ -1,0 +1,22 @@
+name: xenium_glioma
+technology: Xenium 5K (human glioma, lab data)
+species: human
+source: /data/khasrawlab/amc259/xenium5000/{GIANT,MOAB}/SPLIT/*.rds (cluster; see prepare.R)
+coordinate_units: micron
+samples:
+- id: sample1
+  path: datasets/xenium_glioma/prepared/sample1
+- id: sample2
+  path: datasets/xenium_glioma/prepared/sample2
+- id: sample3
+  path: datasets/xenium_glioma/prepared/sample3
+- id: sample4
+  path: datasets/xenium_glioma/prepared/sample4
+neighbourhood:
+  k: 15
+  radius_um: 50
+  note: single-cell imaging; use kNN k=15 or 50 um radius
+genes: top 3000 HVG (5k panel treated as whole-transcriptome-like)
+cell_type_column: cell_type
+reference_label_column: ~
+cell_type_source: RCTD first_type (singlets only)

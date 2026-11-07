@@ -1,0 +1,35 @@
+# Benchmark template for cellcharter: tutorial: scVI early stopping, ClusterAutoK 10 runs; n_clusters_fixed set by the grid
+# run_id / input.path / seed / target cluster count are filled in by benchmark/run_grid.py.
+run_id: GRID
+output_dir: outputs/cellcharter
+seed: 12345
+input:
+  type: prepared
+  path: GRID
+  counts_layer: counts
+  spatial_key: spatial
+  sample_key: sample_id
+  cell_type_key: null
+  subsample_n_obs: null
+preprocess:
+  min_gene_counts: 3
+  min_cell_counts: 3
+  target_sum: 1000000
+scvi:
+  max_epochs: null
+  progress_bar: false
+  model_kwargs: null
+spatial_graph:
+  coord_type: generic
+  delaunay: true
+  percentile: 99
+aggregate:
+  n_layers: 3
+clustering:
+  n_clusters_fixed: null
+  n_clusters_range:
+  - 2
+  - 10
+  max_runs: 10
+  convergence_tol: 0.001
+save_h5ad: false

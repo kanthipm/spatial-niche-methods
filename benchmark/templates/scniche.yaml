@@ -1,0 +1,30 @@
+# Benchmark template for scniche: tutorial: 100 epochs, kmeans to target_k
+# run_id / input.path / seed / target cluster count are filled in by benchmark/run_grid.py.
+run_id: GRID
+output_dir: outputs/scniche
+input:
+  type: prepared
+  path: GRID
+  counts_layer: counts
+  spatial_key: spatial
+  sample_key: sample_id
+  cell_type_key: cell_type
+  subsample_n_obs: null
+preprocess:
+  target_sum: 10000
+spatial_graph:
+  mode: KNN
+  k_cutoff: 30
+  rad_cutoff: 20
+  is_pca: true
+  n_comps: 10
+training:
+  lr: 0.01
+  epochs: 100
+  use_cuda_if_available: true
+clustering:
+  target_k: 10
+  method: kmeans
+  resolution: 0.5
+  n_neighbor: 20
+seed: 0

@@ -1,0 +1,19 @@
+# The benchmark grid: datasets x methods x seeds. Each cell = one run of <method>/run_<method>.R on one prepared
+# sample, config generated from benchmark/templates/<method>.yaml. Run with benchmark/run_grid.py.
+methods: [banksy, nichecompass, cellcharter, stagate, graphst, bass, cytocommunity, scniche, graphsage]
+seeds: [0, 1, 2]
+datasets:
+  xenium_mouse_brain_10x:
+    n_niches: 10             # fixed target on unlabelled data (equal-resolution rule)
+    k: 15                    # neighbourhood size passed to the methods that take one (dataset.yaml)
+  xenium_glioma:
+    n_niches: 10
+    k: 15
+  # dlpfc:                   # n_niches: reference -> number of reference labels per sample (cortical layers)
+  #   n_niches: reference
+  #   k: 6                   # Visium hexagonal grid
+  # starmap_plus:
+  #   n_niches: reference
+  #   k: 15
+overrides:                   # per-method config overrides applied to every run of that method (dot paths)
+  graphst: {input.subsample_n_obs: 20000}   # dense n x n adjacency; remove when running with enough memory

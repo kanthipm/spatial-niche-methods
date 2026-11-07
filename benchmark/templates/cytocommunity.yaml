@@ -1,0 +1,20 @@
+# Benchmark template for cytocommunity: tutorial: 20 runs x 3000 epochs, loss cutoff -0.6; Rscript from RSCRIPT env var or PATH
+# run_id / input.path / seed / target cluster count are filled in by benchmark/run_grid.py.
+run_id: GRID
+output_dir: outputs/cytocommunity
+seed: 0
+use_cuda_if_available: true
+input:
+  type: prepared
+  path: GRID
+  cell_type_key: cell_type
+  subsample_n_obs: null
+hyperparameters:
+  KNN_K: 30
+  Num_TCN: 10
+  Num_Run: 20
+  Num_Epoch: 3000
+  Embedding_Dimension: 128
+  Learning_Rate: 0.0001
+  Loss_Cutoff: -0.6
+  max_restarts_per_run: 5

@@ -21,6 +21,7 @@ import scanpy as sc  # noqa: E402
 import torch  # noqa: E402
 import STAGATE_pyG  # noqa: E402
 
+from common.cluster_search import cluster_to_target  # noqa: E402
 from common.anndata_io import (anndata_from_csv, anndata_from_prepared, load_config, package_versions,  # noqa: E402
                                require_file, resolve, write_metadata)
 
@@ -114,7 +115,11 @@ def main() -> int:
     sc.pp.neighbors(adata, use_rep="STAGATE", random_state=seed)
     res = float(cl.get("resolution", 0.5))
     method = cl.get("method", "louvain")
-    if method == "louvain":
+    if method not in ("louvain", "leiden"):
+        raise ValueError("clustering.method must be louvain or leiden (mclust needs rpy2 + R; not used here)")
+    if cl.get("target_n_clusters"):   # equal-resolution rule
+        res, _ = cluster_to_target(adata, int(cl["target_n_clusters"]), seed=seed, method=method, key_added="domain", log=log)
+    elif method == "louvain":
         sc.tl.louvain(adata, resolution=res, random_state=seed, key_added="domain")
     elif method == "leiden":
         sc.tl.leiden(adata, resolution=res, random_state=seed, key_added="domain")

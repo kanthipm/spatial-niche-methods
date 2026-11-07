@@ -5,7 +5,7 @@ Three layers, each usable alone, glued by one input format and one output contra
 ```
 datasets/<name>/prepare.R     raw -> prepared sample folders         (layer 1, input contract: datasets/README.md)
 <method>/run_<method>.*       YAML config -> outputs/<method>/<run>  (layer 2, one runner per method, authors' code)
-benchmark/                    grid -> metrics -> ranked summary      (layer 3, not built yet)
+benchmark/                    grid -> metrics -> ranked summary      (layer 3, see benchmark/README.md)
 ```
 
 ## Output contract (every runner)
@@ -34,6 +34,17 @@ outputs/<method>/<run_id>/
   e.g. 8-10, on unlabelled data). Each method's resolution is tuned to hit it before scoring.
 - Seeds: 3 per method x dataset for stability.
 
+## Layer 3 (built 2026-11-07)
+
+`benchmark/grid.yaml` lists datasets (target niche count, k) x methods x seeds; `run_grid.py` fills the per-method
+templates (`benchmark/templates/`, authors' default training settings), writes one config per cell and runs the
+cells one after another, skipping finished ones. `compute_metrics.py` reads only the contract files and writes one
+row per run (ARI/NMI/AMI where reference labels exist, CHAOS, PAS, embedding silhouette, seed stability, runtime,
+plus descriptive cell-type agreement). `aggregate.R` ranks per dataset x metric and averages ranks. The equal-
+resolution rule is implemented inside the runners: `target_n_clusters` triggers a bisection on the clustering
+resolution (`common/cluster_search.py`, R equivalent in BANKSY); methods with a direct cluster count get it set.
+Not yet in: NicheCompass CAS/CLISIS/GCS/MLAMI/NASW, sub-region recovery, DLPFC / STARmap loaders.
+
 ## Testing
 
 - Every runner has a smoke config on a small dataset (`config/*_example*.yaml`); `scripts/run_all_examples.ps1`.
@@ -54,3 +65,4 @@ outputs/<method>/<run_id>/
 | 2026-11-05 | CellCharter vendored (submodule v0.3.9), env, runner from the CosMx tutorial, smoke on prepared Xenium | 10 clusters (AutoK), 97 s |
 | 2026-11-05 | STAGATE, GraphST, BASS, CytoCommunity, scNiche vendored (submodules) + envs + runners from the authors' tutorials; GraphSAGE baseline written; BANKSY lambda 0.2 pseudo cell types added to the Xenium stand-in | smoke runs of STAGATE (epoch 49/100), GraphST (clustering), BASS (MCMC), CytoCommunity (Step2), GraphSAGE were all killed by the Claude Code memory guard when run concurrently on the laptop: rerun one at a time. scNiche blocked locally (DGL wheels unreachable) |
 | 2026-11-06 | STAGATE rerun alone: training OK, clustering crashed (scipy 1.15 / missing louvain) -> pinned, embedding saved before clustering; second run stopped by the laptop memory guard | decision: smoke tests and the benchmark run on the lab cluster, not the laptop. Added `scripts/cluster/` (env.sh, container Rscript wrapper, setup.sh, smoke.sbatch) and `scripts/run_smoke_tests.sh`; CytoCommunity honours `RSCRIPT`; scNiche setup on Linux uses PyPI dgl 2.1.0 + torch 2.2.2 |
+| 2026-11-07 | layer 3: `benchmark/` grid runner, templates, metrics, aggregation; `target_n_clusters` resolution search in BANKSY / NicheCompass / STAGATE / GraphSAGE runners; scNiche honours `seed`; `xenium_glioma/dataset.yaml` | dry run: 27 configs for the mouse brain sample; metrics + ranking tested on the 4 finished local runs (BANKSY x2, NicheCompass, CellCharter) end to end; real grid to run on the cluster |

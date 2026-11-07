@@ -24,6 +24,7 @@ import torch.nn.functional as F  # noqa: E402
 from sklearn.neighbors import kneighbors_graph  # noqa: E402
 from torch_geometric.nn import SAGEConv  # noqa: E402
 
+from common.cluster_search import cluster_to_target  # noqa: E402
 from common.anndata_io import (anndata_from_csv, anndata_from_prepared, load_config, package_versions,  # noqa: E402
                                require_file, resolve, write_metadata)
 
@@ -132,8 +133,12 @@ def main() -> int:
 
     cl = cfg.get("clustering", {})
     sc.pp.neighbors(adata, use_rep="X_graphsage", random_state=seed)
-    sc.tl.leiden(adata, resolution=float(cl.get("resolution", 0.5)), random_state=seed, key_added="domain")
-    log(f"Domains: {adata.obs['domain'].nunique()} (leiden, resolution {cl.get('resolution', 0.5)})")
+    res = float(cl.get("resolution", 0.5))
+    if cl.get("target_n_clusters"):   # equal-resolution rule
+        res, _ = cluster_to_target(adata, int(cl["target_n_clusters"]), seed=seed, key_added="domain", log=log)
+    else:
+        sc.tl.leiden(adata, resolution=res, random_state=seed, key_added="domain")
+    log(f"Domains: {adata.obs['domain'].nunique()} (leiden, resolution {res:.4f})")
 
     obs = adata.obs
     pd.DataFrame({"cell_id": obs.index, "label": obs["domain"].astype(str).values}).to_csv(out_dir / "labels.csv", index=False)

@@ -1,0 +1,29 @@
+# Benchmark template for bass: vignette MCMC lengths (burnin 2000, nsample 5000); C = number of cell types, R = target niches
+# run_id / input.path / seed / target cluster count are filled in by benchmark/run_grid.py.
+run_id: GRID
+output_dir: outputs/bass
+seed: 0
+input:
+  type: prepared
+  path: GRID
+  cell_type_key: null
+  subsample_n_obs: null
+bass:
+  C: 15
+  R: 10
+  init_method: kmeans
+  beta_method: SW
+  beta: 1
+  k: 4
+  burnin: 2000
+  nsample: 5000
+preprocess:
+  doLogNormalize: true
+  geneSelect: hvgs
+  nHVG: 2000
+  nSE: 3000
+  doPCA: true
+  scaleFeature: false
+  doBatchCorrect: true
+  nPC: 20
+save_rds: false

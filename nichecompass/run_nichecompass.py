@@ -30,6 +30,7 @@ from nichecompass.utils import (add_gps_from_gp_dict_to_adata,
                                 filter_and_combine_gp_dict_gps_v2)
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from common.cluster_search import cluster_to_target
 from common.anndata_io import (REPO_ROOT, anndata_from_csv, anndata_from_prepared, load_config, package_versions, require_file,
                                resolve, write_metadata)
 
@@ -235,9 +236,13 @@ def main() -> int:
     if an.get("umap", True):
         sc.tl.umap(model.adata, neighbors_key=K["latent_key"], random_state=seed)
     res = float(an.get("leiden_resolution", 0.4))
-    niche_key = f"latent_leiden_{res}"
-    sc.tl.leiden(adata=model.adata, resolution=res, key_added=niche_key, neighbors_key=K["latent_key"], random_state=seed)
-    log(f"Niches: {model.adata.obs[niche_key].nunique()} Leiden clusters at resolution {res}")
+    niche_key = "latent_leiden"
+    if an.get("target_n_clusters"):   # equal-resolution rule: tune the resolution to a target cluster count
+        res, _ = cluster_to_target(model.adata, int(an["target_n_clusters"]), seed=seed, key_added=niche_key,
+                                   neighbors_key=K["latent_key"], log=log)
+    else:
+        sc.tl.leiden(adata=model.adata, resolution=res, key_added=niche_key, neighbors_key=K["latent_key"], random_state=seed)
+    log(f"Niches: {model.adata.obs[niche_key].nunique()} Leiden clusters at resolution {res:.4f}")
 
     # save model + adata (native format, reloadable with NicheCompass.load)
     model.save(dir_path=str(model_dir), overwrite=True, save_adata=True, adata_file_name="adata.h5ad")

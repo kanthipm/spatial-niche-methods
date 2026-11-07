@@ -6,3 +6,5 @@ __pycache__/
 *.pyc
 .Rhistory
 datasets/*/prepared/
+benchmark/configs/
+benchmark/results/

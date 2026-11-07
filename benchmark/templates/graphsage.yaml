@@ -1,0 +1,28 @@
+# Benchmark template for graphsage: baseline, 200 epochs
+# run_id / input.path / seed / target cluster count are filled in by benchmark/run_grid.py.
+run_id: GRID
+output_dir: outputs/graphsage
+seed: 0
+input:
+  type: prepared
+  path: GRID
+  counts_layer: counts
+  spatial_key: spatial
+  sample_key: sample_id
+  cell_type_key: cell_type
+  subsample_n_obs: null
+preprocess:
+  n_top_genes: null
+  target_sum: 10000
+spatial_graph:
+  k: 15
+training:
+  hidden: 256
+  latent: 32
+  epochs: 200
+  lr: 0.001
+  weight_decay: 0.0001
+  use_cuda_if_available: true
+clustering:
+  resolution: 0.5
+  target_n_clusters: null

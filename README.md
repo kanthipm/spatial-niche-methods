@@ -31,6 +31,7 @@ nichecompass/      run_nichecompass.R, run_nichecompass.py, README.md
 cellcharter/       run_cellcharter.R, run_cellcharter.py, README.md
 stagate/ graphst/ scniche/ cytocommunity/ graphsage/   same layout (R launcher -> python runner, README.md)
 bass/              run_bass.R (native R), README.md
+benchmark/         grid.yaml, templates/, run_grid.py, compute_metrics.py, aggregate.R (layer 3, see benchmark/README.md)
 docs/              BENCHMARK_DESIGN.md (layers, output contract, fairness rules, process log)
 common/            run_python_method.R (R -> venv launcher), anndata_io.py (config, CSV -> AnnData)
 config/            *_example.yaml (tested smoke tests), *_template.yaml (fill in for your data)

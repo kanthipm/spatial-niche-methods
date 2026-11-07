@@ -171,6 +171,21 @@ if (isTRUE(cfg$umap)) {
   se <- runBanksyUMAP(se, use_agf = b$use_agf, lambda = lambda, npcs = b$npcs, group = group, seed = b$seed)
 }
 cl <- cfg$clustering
+if (!is.null(cl$target_n_clusters)) {   # equal-resolution rule: bisection on the Leiden resolution
+  target <- as.integer(cl$target_n_clusters)
+  n_at <- function(r) { set.seed(b$seed); s <- clusterBanksy(se, use_agf = b$use_agf, lambda = lambda[1], npcs = b$npcs, algo = cl$algo,
+                        k_neighbors = cl$k_neighbors, resolution = r, seed = b$seed); length(unique(colData(s)[[tail(clusterNames(s), 1)]])) }
+  lo <- 0.02; hi <- 5; tried <- c()
+  tried[as.character(lo)] <- n_at(lo); tried[as.character(hi)] <- n_at(hi)
+  if (tried[as.character(lo)] < target && tried[as.character(hi)] > target) for (i in 1:20) {
+    mid <- sqrt(lo * hi); n <- n_at(mid); tried[as.character(mid)] <- n
+    if (n == target) break
+    if (n < target) lo <- mid else hi <- mid
+  }
+  best <- as.numeric(names(tried))[which.min(abs(tried - target))]
+  msg("resolution search: target %d -> resolution %.4f (%d clusters)", target, best, tried[which.min(abs(tried - target))])
+  cl$resolution <- best
+}
 set.seed(b$seed)
 se <- clusterBanksy(se, use_agf = b$use_agf, lambda = lambda, npcs = b$npcs, algo = cl$algo,
                     k_neighbors = cl$k_neighbors, resolution = as.numeric(cl$resolution), seed = b$seed)
