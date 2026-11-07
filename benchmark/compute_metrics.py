@@ -83,12 +83,17 @@ def ct_entropy(labels: pd.Series, ct: pd.Series) -> float:
 
 def metrics_for(run_dir: Path, seeds: dict) -> dict:
     meta, lab, co, emb, cells, path = load_run(run_dir)
+    # dataset / sample from the prepared path  .../datasets/<dataset>/prepared/<sample>  (absolute or relative)
     parts = Path(path).parts if path else ()
-    dataset = parts[1] if len(parts) >= 4 and parts[0] == "datasets" else "unknown"
-    sample = parts[-1] if parts else "unknown"
+    dataset, sample = "unknown", parts[-1] if parts else "unknown"
+    if "prepared" in parts and parts.index("prepared") >= 1:
+        dataset = parts[parts.index("prepared") - 1]
+    info = seeds.get(run_dir.relative_to(ROOT).as_posix())
+    if isinstance(info, dict):   # grid run: take the index entry
+        dataset, sample = info["dataset"], info["sample"]
     labels = lab.to_numpy()
     row = {"method": meta.get("method"), "run_id": meta.get("run_id"), "run_dir": run_dir.relative_to(ROOT).as_posix(),
-           "dataset": dataset, "sample": sample, "seed": seeds.get(run_dir.relative_to(ROOT).as_posix()),
+           "dataset": dataset, "sample": sample, "seed": info["seed"] if isinstance(info, dict) else None,
            "n_cells": len(labels), "n_clusters": int(lab.nunique()),
            "cluster_balance": norm_entropy(lab.value_counts().to_numpy()),
            "runtime_sec": meta.get("runtime_sec"), "chaos": chaos(labels, co), "pas": pas(labels, co)}
@@ -130,7 +135,7 @@ def main(argv):
     runs_csv = RESULTS / "runs.csv"
     if runs_csv.exists():
         r = pd.read_csv(runs_csv)
-        seeds = dict(zip(r["run_dir"], r["seed"]))
+        seeds = {row.run_dir: {"dataset": row.dataset, "sample": row["sample"], "seed": int(row.seed)} for _, row in r.iterrows()}
     if argv and argv[0] != "--all":
         dirs = [Path(a) if Path(a).is_absolute() else ROOT / a for a in argv]
     elif argv or not runs_csv.exists():
