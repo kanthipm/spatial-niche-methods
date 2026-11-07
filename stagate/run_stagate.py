@@ -106,6 +106,8 @@ def main() -> int:
                                       gradient_clipping=float(tr.get("gradient_clipping", 5.0)),
                                       random_seed=seed, verbose=False, device=device)
     log(f"STAGATE embedding: {adata.obsm['STAGATE'].shape}")
+    # save the embedding before clustering so a clustering failure does not lose the training run
+    pd.DataFrame(adata.obsm["STAGATE"], index=adata.obs_names).rename_axis("cell_id").to_csv(out_dir / "embedding.csv")
 
     # ---- clustering (tutorial cells 16-17)
     cl = cfg.get("clustering", {})
@@ -126,7 +128,6 @@ def main() -> int:
     # ---- outputs
     obs = adata.obs
     pd.DataFrame({"cell_id": obs.index, "label": obs["domain"].astype(str).values}).to_csv(out_dir / "labels.csv", index=False)
-    pd.DataFrame(adata.obsm["STAGATE"], index=obs.index).rename_axis("cell_id").to_csv(out_dir / "embedding.csv")
     pd.DataFrame(adata.obsm["spatial"][:, :2], index=obs.index, columns=["x", "y"]).rename_axis("cell_id").to_csv(out_dir / "coordinates.csv")
     adata.uns["Spatial_Net"].to_csv(native / "spatial_net_edges.csv", index=False)
     ct = inp.get("cell_type_key")

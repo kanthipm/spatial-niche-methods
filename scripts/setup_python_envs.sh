@@ -28,12 +28,12 @@ uv venv envs/stagate --python 3.10
 ST=envs/stagate/bin/python
 uv pip install --python $ST "torch==2.6.0" --index-url https://download.pytorch.org/whl/cpu
 uv pip install --python $ST torch_geometric pyg_lib torch_scatter torch_sparse -f https://data.pyg.org/whl/torch-2.6.0+cpu.html
-uv pip install --python $ST -e vendor/STAGATE_pyG pyyaml scanpy igraph leidenalg "numpy<2"
+uv pip install --python $ST -e vendor/STAGATE_pyG pyyaml scanpy igraph leidenalg louvain "setuptools<81" "numpy<2" "scipy<1.15"
 
 uv venv envs/graphst --python 3.10
 GS=envs/graphst/bin/python
 uv pip install --python $GS "torch==2.6.0" --index-url https://download.pytorch.org/whl/cpu
-uv pip install --python $GS -e vendor/GraphST pyyaml scanpy scikit-misc igraph leidenalg louvain POT "numpy<2" tqdm scikit-learn
+uv pip install --python $GS -e vendor/GraphST pyyaml scanpy scikit-misc igraph leidenalg louvain POT "numpy<2" "scipy<1.15" tqdm scikit-learn
 
 uv venv envs/cytocommunity --python 3.10
 CY=envs/cytocommunity/bin/python
@@ -45,6 +45,6 @@ uv venv envs/scniche --python 3.10
 SN=envs/scniche/bin/python
 uv pip install --python $SN "torch==2.3.1" --index-url https://download.pytorch.org/whl/cpu
 uv pip install --python $SN dgl -f https://data.dgl.ai/wheels/torch-2.3/repo.html   # Linux: `uv pip install dgl` from PyPI also works
-uv pip install --python $SN "numpy<2" scanpy squidpy scikit-misc scikit-learn scikit-image igraph leidenalg pyyaml tqdm seaborn
+uv pip install --python $SN "numpy<2" scanpy squidpy scikit-misc scikit-learn scikit-image igraph leidenalg pyyaml tqdm seaborn "scipy<1.15"
 uv pip install --python $SN -e vendor/scNiche --no-deps
 $SN -W ignore -c "import scniche, dgl; print('scniche', scniche.__version__, 'dgl', dgl.__version__)"
