@@ -105,6 +105,8 @@ bash scripts/cluster/setup.sh
 # 3. smoke-test all nine methods on the public Xenium sample as a batch job (edit partition/account in the file)
 sbatch scripts/cluster/smoke.sbatch
 tail -f logs/smoke_<jobid>.out        # per-method logs in outputs/smoke_logs/
+# 4. full benchmark grid (benchmark/grid.yaml) + metrics + ranking; resubmit to continue after a time-out
+sbatch scripts/cluster/grid.sbatch
 ```
 
 `scripts/cluster/Rscript` runs R inside the container; every R step and CytoCommunity's Step3 use it through the
