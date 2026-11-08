@@ -67,6 +67,10 @@ membership (hypoxia, proliferation, immune, vascular; Neftel states on glioma) a
 baselines; (6) cross-sample matching by expression signature (Hungarian) and marker sets, never by niche id. Goal of
 stage one: which label-free metrics best predict ground-truth agreement and downstream usefulness.
 
+Standardised reconstruction (2026-11-08, Kanthi): besides the native labels, every run is re-clustered with one shared
+pipeline (`benchmark/reconstruct.py`: Leiden on a kNN graph of the embedding, or of the label neighbourhood composition for
+label-only methods, bisected to the target count). Both arms are scored; `<method>_std` rows sit next to the native rows.
+
 ## Testing
 
 - Every runner has a smoke config on a small dataset (`config/*_example*.yaml`); `scripts/run_all_examples.ps1`.

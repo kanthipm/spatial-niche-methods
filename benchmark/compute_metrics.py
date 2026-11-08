@@ -109,12 +109,16 @@ def metrics_for(run_dir: Path, seeds: dict) -> dict:
     info = seeds.get(run_dir.relative_to(ROOT).as_posix())
     if isinstance(info, dict):   # grid run: take the index entry
         dataset, sample = info["dataset"], info["sample"]
+    elif meta.get("seed") is not None:   # derived run (reconstruct.py): index fields carried in its metadata
+        info = {"dataset": meta.get("dataset") or dataset, "sample": meta.get("sample") or sample, "seed": meta["seed"],
+                "group": meta.get("group") or dataset, "label_column": None}
+        dataset, sample = info["dataset"], info["sample"]
     labels = lab.to_numpy()
     ds_yaml = Path(path).parents[1] / "dataset.yaml" if path and "prepared" in parts else None
     if ds_yaml is not None and not ds_yaml.is_absolute():
         ds_yaml = ROOT / ds_yaml
     ds_meta = yaml.safe_load(ds_yaml.read_text(encoding="utf-8")) if ds_yaml is not None and ds_yaml.exists() else {}
-    row = {"method": meta.get("method"), "run_id": meta.get("run_id"), "run_dir": run_dir.relative_to(ROOT).as_posix(),
+    row = {"method": run_dir.parent.name, "run_id": run_dir.name, "run_dir": run_dir.relative_to(ROOT).as_posix(),   # folder names = grid names
            "dataset": dataset, "sample": sample, "seed": info["seed"] if isinstance(info, dict) else None,
            "group": info.get("group", dataset) if isinstance(info, dict) else dataset,
            "label_column": info.get("label_column") if isinstance(info, dict) else None,

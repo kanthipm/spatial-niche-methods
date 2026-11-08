@@ -38,14 +38,14 @@ uv venv envs\stagate --python 3.10
 $st = "envs\stagate\Scripts\python.exe"
 uv pip install --python $st "torch==2.6.0" --index-url https://download.pytorch.org/whl/cpu
 uv pip install --python $st torch_geometric pyg_lib torch_scatter torch_sparse -f https://data.pyg.org/whl/torch-2.6.0+cpu.html
-uv pip install --python $st -e vendor\STAGATE_pyG pyyaml scanpy scikit-misc igraph leidenalg louvain "setuptools<81" "numpy<2" "scipy<1.15"
+uv pip install --python $st -e vendor\STAGATE_pyG pyyaml scanpy scikit-misc igraph leidenalg louvain "setuptools<81" "numpy<2" "scipy<1.15" "pynndescent<0.6"
 & $st -W ignore -c "import STAGATE_pyG, torch_geometric; print('STAGATE_pyG ok, pyg', torch_geometric.__version__)"
 
 # ---- GraphST (authors pin py3.8/torch1.8; runs on this stack). POT is imported by GraphST.preprocess.
 uv venv envs\graphst --python 3.10
 $gs = "envs\graphst\Scripts\python.exe"
 uv pip install --python $gs "torch==2.6.0" --index-url https://download.pytorch.org/whl/cpu
-uv pip install --python $gs -e vendor\GraphST pyyaml scanpy scikit-misc igraph leidenalg louvain POT "numpy<2" "scipy<1.15" tqdm scikit-learn
+uv pip install --python $gs -e vendor\GraphST pyyaml scanpy scikit-misc igraph leidenalg louvain POT "numpy<2" "scipy<1.15" "pynndescent<0.6" tqdm scikit-learn
 & $gs -W ignore -c "from GraphST import GraphST; import ot; print('GraphST ok')"
 
 # ---- CytoCommunity (torch + PyG; Step3 needs R package diceR, installed by setup_r.R)
@@ -62,7 +62,7 @@ uv venv envs\scniche --python 3.10
 $sn = "envs\scniche\Scripts\python.exe"
 uv pip install --python $sn "torch==2.3.1" --index-url https://download.pytorch.org/whl/cpu
 uv pip install --python $sn dgl -f https://data.dgl.ai/wheels/torch-2.3/repo.html
-uv pip install --python $sn "numpy<2" scanpy squidpy scikit-misc scikit-learn scikit-image igraph leidenalg pyyaml tqdm seaborn "scipy<1.15"
+uv pip install --python $sn "numpy<2" scanpy squidpy scikit-misc scikit-learn scikit-image igraph leidenalg pyyaml tqdm seaborn "scipy<1.15" "pynndescent<0.6"
 uv pip install --python $sn -e vendor\scNiche --no-deps
 & $sn -W ignore -c "import scniche, dgl; print('scniche', scniche.__version__, 'dgl', dgl.__version__)"
 

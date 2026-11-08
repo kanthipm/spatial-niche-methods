@@ -6,6 +6,7 @@ benchmark/methods.yaml       where each runner's config keeps seed / target_n / 
 benchmark/templates/*.yaml   per-method benchmark settings (authors' default training, no subsampling)
 benchmark/run_grid.py        writes benchmark/configs/<dataset>/<method>__<sample>__s<seed>.yaml, runs them one at a time
 benchmark/compute_metrics.py one row per run from the output contract files -> results/metrics.csv
+benchmark/reconstruct.py     standardised reconstruction: one shared clusterer on every run -> outputs/<method>_std/<run_id>/
 benchmark/downstream_metrics.py label-free metrics from labels + prepared counts -> results/downstream.csv, markers/, programs/
 benchmark/alignment.py       stage one: label-free metrics vs reference-label metrics on labelled runs -> results/alignment.md
 benchmark/aggregate.R        ranks per dataset x metric, mean ranks -> results/summary.md, ranks_heatmap.png
@@ -18,6 +19,7 @@ benchmark/programs/*.yaml    gene programs for program_eta2 (glioma.yaml: Neftel
 python benchmark/run_grid.py --dry-run                 # generate configs, write results/runs.csv, run nothing
 python benchmark/run_grid.py                           # run every missing cell (skips finished ones; --force reruns)
 python benchmark/run_grid.py --methods banksy --seeds 0 # subset
+python benchmark/reconstruct.py                        # standardised labels for every finished run (same selection flags)
 python benchmark/compute_metrics.py                    # grid runs listed in results/runs.csv (--all: every outputs/ run)
 python benchmark/downstream_metrics.py                 # same selection; needs scanpy (envs/stagate) and the prepared counts
 python benchmark/alignment.py                          # labelled runs only
@@ -61,6 +63,13 @@ Python: any env with pandas, scipy, scikit-learn, pyyaml (`envs/stagate` or `env
    cell-type baseline and a spatial kNN baseline (`program_r2_*`, `program_gain_*`), not just agreement with ARI.
 6. Reproducibility matches niches across samples by signature (one-to-one Hungarian on z-scored expression centroids,
    plus marker-set Jaccard), never by niche id.
+7. Two reconstruction arms. *Native*: the regions as each method delivers them (its own clusterer, count forced to the
+   target). *Standardised* (`reconstruct.py`, rows named `<method>_std`): the same clusterer for everyone, Leiden on a
+   k = 15 kNN graph of the method's embedding, resolution bisected to the target; methods without an embedding (BASS,
+   CytoCommunity) are clustered on the neighbourhood composition of their labels over the 15 nearest cells. The native arm
+   evaluates the method as published, the standardised arm its representation alone; the gap shows what the method's own
+   clustering step adds. First DLPFC result: BANKSY native ARI 0.37-0.44 vs standardised 0.29-0.34, so BANKSY's own
+   clustering is part of its accuracy.
 
 ## Two kinds of test
 

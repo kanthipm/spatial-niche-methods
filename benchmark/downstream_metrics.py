@@ -78,7 +78,11 @@ def run_info(run_dir: Path, index: dict):
     elif prep is not None and prep.parent.name == "prepared":
         info["dataset"], info["sample"] = prep.parents[1].name, prep.name
     if info["seed"] is None:
-        info["seed"] = meta.get("config", {}).get("seed")
+        info["seed"] = meta.get("seed", meta.get("config", {}).get("seed"))
+    if info["group"] is None:
+        info["group"] = meta.get("group") or info["dataset"]
+    if meta.get("method"):
+        info["method"] = meta["method"]
     return meta, prep, info
 
 
