@@ -72,7 +72,7 @@ def main():
         "coordinate_units": "unknown (as in the h5ad; radius below calibrated to ~28 neighbours per cell)",
         "samples": [{"id": s, "path": f"datasets/starmap_plus_mouse_cns/prepared/{s}"} for s in samples],
         "neighbourhood": {"k": 15, "radius": round(radius, 4), "note": "single-cell imaging; kNN k=15, or the radius (h5ad units) giving ~28 neighbours per cell like 50 um on Xenium"},
-        "genes": "all (targeted panel)", "cell_type_column": "cell_type", "reference_label_column": "reference_label",
+        "genes": "all (targeted panel)", "cell_type_column": "cell_type", "reference_label_column": "reference_label", "fine_label_column": "sub_region",
         "reference_label_source": "Main_molecular_tissue_region (13 regions); sub_region = Sub_molecular_tissue_region (57) for sub-region recovery",
         "cell_type_source": "Main_molecular_cell_type (26); sub_cell_type = Sub_molecular_cell_type (213)",
     }, open(ROOT / "datasets" / "starmap_plus_mouse_cns" / "dataset.yaml", "w", encoding="utf-8"), sort_keys=False)

@@ -16,6 +16,7 @@ neighbourhood:
 genes: all (targeted panel)
 cell_type_column: cell_type
 reference_label_column: reference_label
+fine_label_column: sub_region
 reference_label_source: Main_molecular_tissue_region (13 regions); sub_region = Sub_molecular_tissue_region
   (57) for sub-region recovery
 cell_type_source: Main_molecular_cell_type (26); sub_cell_type = Sub_molecular_cell_type

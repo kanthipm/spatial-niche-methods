@@ -12,17 +12,25 @@ metrics_file <- if (length(args)) args[1] else file.path(res_dir, "metrics.csv")
 m <- fread(metrics_file)
 ds_file <- file.path(dirname(metrics_file), "downstream.csv")   # label-free metrics (downstream_metrics.py), joined by run
 if (file.exists(ds_file)) {
-  d <- fread(ds_file)[, .(run_dir, marker_frac, markers_median, marker_unique, program_eta2, repro_frac, repro_jaccard)]
+  keep <- intersect(c("run_dir", "marker_frac", "markers_median", "marker_unique", "program_r2_niche", "program_gain_celltype",
+                      "program_gain_spatial", "repro_frac", "repro_jaccard", "repro_corr"), names(fread(ds_file, nrows = 0)))
+  d <- fread(ds_file)[, keep, with = FALSE]
   m <- merge(m, d, by = "run_dir", all.x = TRUE)
 }
 
 # metric -> direction (higher / lower is better); descriptive columns are reported but not ranked
-dirs <- c(ari = "higher", nmi = "higher", ami = "higher", macro_f1 = "higher", chaos = "lower", pas = "lower",
-          emb_silhouette = "higher", stability_ari = "higher", runtime_sec = "lower",
-          marker_frac = "higher", marker_unique = "higher", program_eta2 = "higher", repro_frac = "higher", repro_jaccard = "higher")
-groups <- c(ari = "accuracy", nmi = "accuracy", ami = "accuracy", macro_f1 = "accuracy", chaos = "spatial", pas = "spatial",
-            emb_silhouette = "embedding", stability_ari = "robustness", runtime_sec = "cost",
-            marker_frac = "label_free", marker_unique = "label_free", program_eta2 = "label_free", repro_frac = "label_free", repro_jaccard = "label_free")
+# dimensions are reported separately (accuracy = reference labels, coarse and fine; biological = label-free validity;
+# spatial; robustness; cost); the overall mean rank is for reference only, not the verdict
+dirs <- c(ari = "higher", nmi = "higher", ami = "higher", macro_f1 = "higher",
+          ari_fine = "higher", nmi_fine = "higher", ami_fine = "higher", macro_f1_fine = "higher",
+          chaos = "lower", pas = "lower", emb_silhouette = "higher", stability_ari = "higher", runtime_sec = "lower",
+          marker_frac = "higher", marker_unique = "higher", program_r2_niche = "higher", program_gain_celltype = "higher",
+          program_gain_spatial = "higher", repro_frac = "higher", repro_jaccard = "higher", repro_corr = "higher")
+groups <- c(ari = "accuracy", nmi = "accuracy", ami = "accuracy", macro_f1 = "accuracy",
+            ari_fine = "accuracy_fine", nmi_fine = "accuracy_fine", ami_fine = "accuracy_fine", macro_f1_fine = "accuracy_fine",
+            chaos = "spatial", pas = "spatial", emb_silhouette = "spatial", stability_ari = "robustness", runtime_sec = "cost",
+            marker_frac = "biological", marker_unique = "biological", program_r2_niche = "biological", program_gain_celltype = "biological",
+            program_gain_spatial = "biological", repro_frac = "biological", repro_jaccard = "biological", repro_corr = "biological")
 present <- intersect(names(dirs), names(m))
 descr <- intersect(c("n_cells", "n_clusters", "cluster_balance", "ct_ari", "ct_entropy", "markers_median"), names(m))
 
@@ -46,7 +54,7 @@ summ <- merge(summ, by_group, by = "method", all.x = TRUE)[order(mean_rank)]
 fwrite(summ, file.path(res_dir, "summary.csv"))
 
 md <- c("# Benchmark summary", "", sprintf("Metrics file: `%s`; %d runs, %d methods, %d datasets.", basename(metrics_file), nrow(m), uniqueN(m$method), uniqueN(m$dataset)),
-        "", "Mean rank across all dataset x metric pairs (1 = best). Group columns = mean rank within that metric group.", "",
+        "", "Mean rank per evaluation dimension (1 = best): accuracy (reference labels), accuracy_fine, biological (label-free validity), spatial, robustness, cost. `mean_rank` pools every dataset x metric pair and is for reference only.", "",
         paste0("| ", paste(names(summ), collapse = " | "), " |"), paste0("|", paste(rep("---", ncol(summ)), collapse = "|"), "|"),
         summ[, do.call(paste, c(lapply(.SD, function(x) if (is.numeric(x)) sprintf("%.2f", x) else x), sep = " | "))][] |> (\(x) paste0("| ", x, " |"))(),
         "", "## Per dataset (mean over seeds and samples)", "")

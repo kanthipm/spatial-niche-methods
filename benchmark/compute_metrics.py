@@ -9,6 +9,7 @@ Dataset / sample come from the run's input path (datasets/<dataset>/prepared/<sa
 benchmark/results/runs.csv when the run is part of the grid. Metrics (direction in benchmark/aggregate.R):
   ari, nmi, ami          agreement with reference_label in cells.csv (labelled datasets only)        higher
   macro_f1               clusters matched one-to-one to reference labels (Hungarian), mean F1 per label higher
+  *_fine                 the same four against the dataset's fine_label_column (dataset.yaml), when it exists
   chaos                  spatial continuity: mean 1-NN distance within clusters, z-scored coords     lower
   pas                    fraction of cells whose label differs from >= 6 of their 10 nearest cells    lower
   emb_silhouette         silhouette of the labels in the method's embedding (<= 5000 cells)           higher
@@ -24,6 +25,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import yaml
 from scipy.stats import entropy
 from sklearn.metrics import adjusted_mutual_info_score, adjusted_rand_score, normalized_mutual_info_score, silhouette_score
 from sklearn.neighbors import NearestNeighbors
@@ -108,8 +110,14 @@ def metrics_for(run_dir: Path, seeds: dict) -> dict:
     if isinstance(info, dict):   # grid run: take the index entry
         dataset, sample = info["dataset"], info["sample"]
     labels = lab.to_numpy()
+    ds_yaml = Path(path).parents[1] / "dataset.yaml" if path and "prepared" in parts else None
+    if ds_yaml is not None and not ds_yaml.is_absolute():
+        ds_yaml = ROOT / ds_yaml
+    ds_meta = yaml.safe_load(ds_yaml.read_text(encoding="utf-8")) if ds_yaml is not None and ds_yaml.exists() else {}
     row = {"method": meta.get("method"), "run_id": meta.get("run_id"), "run_dir": run_dir.relative_to(ROOT).as_posix(),
            "dataset": dataset, "sample": sample, "seed": info["seed"] if isinstance(info, dict) else None,
+           "group": info.get("group", dataset) if isinstance(info, dict) else dataset,
+           "label_column": info.get("label_column") if isinstance(info, dict) else None,
            "n_cells": len(labels), "n_clusters": int(lab.nunique()),
            "cluster_balance": norm_entropy(lab.value_counts().to_numpy()),
            "runtime_sec": meta.get("runtime_sec"), "chaos": chaos(labels, co), "pas": pas(labels, co)}
@@ -118,11 +126,14 @@ def metrics_for(run_dir: Path, seeds: dict) -> dict:
         sel = rng.choice(len(labels), size=min(5000, len(labels)), replace=False)
         row["emb_silhouette"] = float(silhouette_score(emb[sel], labels[sel]))
     if cells is not None:
-        if "reference_label" in cells and cells["reference_label"].notna().any():
-            m = cells["reference_label"].notna().to_numpy()
-            ref = cells["reference_label"].astype(str).to_numpy()[m]
-            row.update(ari=adjusted_rand_score(ref, labels[m]), nmi=normalized_mutual_info_score(ref, labels[m]),
-                       ami=adjusted_mutual_info_score(ref, labels[m]), macro_f1=macro_f1(ref, labels[m]))
+        fine_col = ds_meta.get("fine_label_column")
+        for col, suffix in (("reference_label", ""), (fine_col, "_fine")):
+            if col and col in cells and cells[col].notna().any():
+                m = cells[col].notna().to_numpy()
+                ref = cells[col].astype(str).to_numpy()[m]
+                row.update({f"ari{suffix}": adjusted_rand_score(ref, labels[m]), f"nmi{suffix}": normalized_mutual_info_score(ref, labels[m]),
+                            f"ami{suffix}": adjusted_mutual_info_score(ref, labels[m]), f"macro_f1{suffix}": macro_f1(ref, labels[m]),
+                            f"n_ref_labels{suffix}": int(len(np.unique(ref)))})
         if "cell_type" in cells and cells["cell_type"].notna().any():
             m = cells["cell_type"].notna().to_numpy()
             ct = cells["cell_type"].astype(str)[m]
@@ -151,7 +162,8 @@ def main(argv):
     runs_csv = RESULTS / "runs.csv"
     if runs_csv.exists():
         r = pd.read_csv(runs_csv)
-        seeds = {row.run_dir: {"dataset": row.dataset, "sample": row["sample"], "seed": int(row.seed)} for _, row in r.iterrows()}
+        seeds = {row.run_dir: {"dataset": row.dataset, "sample": row["sample"], "seed": int(row.seed),
+                               "group": row.get("group", row.dataset), "label_column": row.get("label_column")} for _, row in r.iterrows()}
     if argv and argv[0] != "--all":
         dirs = [Path(a) if Path(a).is_absolute() else ROOT / a for a in argv]
     elif argv or not runs_csv.exists():

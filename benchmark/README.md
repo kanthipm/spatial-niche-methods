@@ -46,6 +46,22 @@ Python: any env with pandas, scipy, scikit-learn, pyyaml (`envs/stagate` or `env
 - cell-type column passed to methods that use it; CytoCommunity and scNiche are skipped on datasets without one;
   BASS gets C = number of cell types.
 
+## Methodology rules
+
+1. Seeds and parameter settings of one method are correlated, not independent runs: `alignment.py` averages seeds
+   into one unit per method x sample, correlates within dataset, and validates with leave-one-group-out prediction
+   (groups = datasets, and donors within DLPFC via `sample_groups` in dataset.yaml).
+2. Methods are compared at the same niche count (`target_n` per dataset) but otherwise keep the authors' default
+   configuration (templates in `benchmark/templates/`).
+3. Evaluation dimensions stay separate in `aggregate.R`: accuracy (reference labels), accuracy_fine, biological
+   (label-free validity), spatial, robustness, cost. The pooled mean rank is reported for reference only.
+4. Where a dataset has two label levels (STARmap: 13 regions, 57 sub-regions) every run is scored against both
+   (`*_fine` columns) and the grid has a second entry targeting the fine level (`starmap_plus_mouse_cns_fine`).
+5. Biological usefulness is tested as held-out prediction of gene-program scores from niche membership, against a
+   cell-type baseline and a spatial kNN baseline (`program_r2_*`, `program_gain_*`), not just agreement with ARI.
+6. Reproducibility matches niches across samples by signature (one-to-one Hungarian on z-scored expression centroids,
+   plus marker-set Jaccard), never by niche id.
+
 ## Two kinds of test
 
 Region labels (DLPFC layers, STARmap regions) are the only answer key the field has, and they are anatomy, not niches:
@@ -76,16 +92,29 @@ niches under 20 cells are not tested, runs over 100k cells are subsampled for th
 |---|---|---|---|
 | marker_frac | does each niche have its own genes? | one-vs-rest Wilcoxon per niche; marker = padj < 0.01, log2FC > 1, expressed in >= 20% of the niche; fraction of niches with >= 5 markers | higher |
 | marker_unique | are the markers specific? | mean fraction of a niche's markers found in no other niche of the run (small panels share markers: 248-gene Xenium ~0.1, DLPFC ~0.9) | higher |
-| program_eta2 | do niches follow known biology? | per-cell `sc.tl.score_genes` for each program in the dataset's `programs` yaml; fraction of score variance explained by niche (eta squared), mean over programs | higher |
-| repro_frac, repro_jaccard | do the niches recur in other samples? | top-50 marker set per niche; for each niche the best Jaccard with the niches of each other sample (same method, seed); fraction >= 0.25 and mean | higher |
+| program_r2_niche | are the niches useful for predicting biology? | per-cell `sc.tl.score_genes` for each program in the dataset's `programs` yaml (glioma.yaml: Neftel states, hypoxia, proliferation, immune, vascular; human_generic.yaml: the last four, for DLPFC); cells split 50/50, niche means fitted on one half predict the other half; R2, mean over programs | higher |
+| program_r2_celltype, program_r2_spatial | baselines on the same split | cell-type means (when a cell_type column exists); kNN regression (k = 15) on coordinates | - |
+| program_gain_celltype, program_gain_spatial | what the niches add over the baselines | r2_niche minus baseline | higher |
+| repro_corr | do the same niches appear in the other samples? | niche signature = mean log expression z-scored per gene across the run's niches; one-to-one Hungarian matching between samples (same method, seed); mean matched Pearson r | higher |
+| repro_frac, repro_jaccard | marker-set view of the same question | top-50 marker set per niche; best Jaccard with the niches of each other sample; fraction >= 0.25 and mean | higher |
 | markers_median | markers per niche | descriptive | - |
 
 Per-run marker tables land in `results/markers/<method>__<run_id>.csv`, program scores in `results/programs/`.
 
+Caveat: the methods clustered on expression that includes the program genes, so program R2 is not leak-free; the
+cell-type and spatial baselines are there to show what the niches add beyond what any expression grouping or any
+smooth spatial field would give.
+
 Not computed yet: NicheCompass's CAS / CLISIS / GCS / MLAMI / NASW (need the spatial graph + latent space), spatial
 connectivity, composition metrics (cell-type cosine, CNMI, neighbourhood enrichment; descriptive only, since CytoCommunity
-and scNiche take cell types as input), parameter stability, Jaccard under subsampling, peak memory, scaling. STARmap's
-57 sub-regions can serve a finer direct check (second grid entry with `reference_label_column: sub_region`, target 57).
+and scNiche take cell types as input), parameter stability, Jaccard under subsampling, peak memory, scaling.
+
+## Stage one analysis (`alignment.py`)
+
+Units = method x sample, seeds averaged. Within-dataset Spearman rho of every label-free metric with every accuracy
+metric (ari, nmi, ami, macro_f1, and *_fine), pooled as the unit-weighted mean across datasets; then leave-one-group-out
+ridge regression of each accuracy metric on all label-free metrics, scored by Spearman rho on the held-out group.
+Output: `results/alignment.md`, `alignment.csv`, `alignment_heldout.csv`.
 
 ## Aggregation (`aggregate.R`)
 

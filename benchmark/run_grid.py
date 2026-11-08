@@ -37,6 +37,7 @@ def dataset_info(name: str) -> dict:
     return {"samples": [(s["id"], ROOT / s["path"]) for s in y["samples"]],
             "cell_type_column": y.get("cell_type_column"),
             "reference_label_column": y.get("reference_label_column"),
+            "sample_groups": y.get("sample_groups") or {},
             "k": (y.get("neighbourhood") or {}).get("k"),
             "radius": (y.get("neighbourhood") or {}).get("radius_um", (y.get("neighbourhood") or {}).get("radius")),
             "n_top_genes": y.get("n_top_genes")}
@@ -49,11 +50,13 @@ def n_distinct(sample_dir: Path, col: str) -> int:
 def build_runs(grid: dict, methods_cfg: dict):
     runs = []
     for ds_name, ds_cfg in grid["datasets"].items():
-        if not (ROOT / "datasets" / ds_name / "dataset.yaml").exists():
-            print(f"skip {ds_name}: no datasets/{ds_name}/dataset.yaml")
+        src = ds_cfg.get("dataset", ds_name)          # grid entry may alias a dataset folder (e.g. a finer label level)
+        if not (ROOT / "datasets" / src / "dataset.yaml").exists():
+            print(f"skip {ds_name}: no datasets/{src}/dataset.yaml")
             continue
-        info = dataset_info(ds_name)
+        info = dataset_info(src)
         ct_col = info["cell_type_column"]
+        label_col = ds_cfg.get("reference_label_column", info["reference_label_column"])
         k = ds_cfg.get("k", info["k"])
         radius = ds_cfg.get("radius", info["radius"])
         n_top_genes = ds_cfg.get("n_top_genes", info["n_top_genes"])
@@ -63,7 +66,8 @@ def build_runs(grid: dict, methods_cfg: dict):
                 continue
             n_target = ds_cfg["n_niches"]
             if n_target == "reference":
-                n_target = n_distinct(sdir, info["reference_label_column"])
+                n_target = n_distinct(sdir, label_col)
+            group = f"{src}:{info['sample_groups'][sid]}" if sid in info["sample_groups"] else src
             for m in grid["methods"]:
                 mc = methods_cfg[m]
                 if mc.get("required") and not ct_col:
@@ -96,7 +100,8 @@ def build_runs(grid: dict, methods_cfg: dict):
                     cfg_path.parent.mkdir(parents=True, exist_ok=True)
                     cfg_path.write_text(yaml.safe_dump(cfg, sort_keys=False), encoding="utf-8")
                     runs.append({"dataset": ds_name, "sample": sid, "method": m, "seed": seed, "run_id": run_id,
-                                 "n_target": n_target, "config": cfg_path.relative_to(ROOT).as_posix(),
+                                 "n_target": n_target, "label_column": label_col, "group": group,
+                                 "config": cfg_path.relative_to(ROOT).as_posix(),
                                  "run_dir": f"outputs/{m}/{run_id}", "runner": mc["runner"]})
     return runs
 

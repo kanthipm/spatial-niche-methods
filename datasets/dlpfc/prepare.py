@@ -29,6 +29,7 @@ SAMPLES = ["151507", "151508", "151509", "151510", "151669", "151670", "151671",
 S3 = "https://spatial-dlpfc.s3.us-east-2.amazonaws.com/h5/{id}_filtered_feature_bc_matrix.h5"
 GH = "https://raw.githubusercontent.com/LieberInstitute/HumanPilot/master/"
 SPOT_DIAMETER_UM = 65.0
+DONOR = {s: d for d, ids in {"Br5292": SAMPLES[0:4], "Br5595": SAMPLES[4:8], "Br8100": SAMPLES[8:12]}.items() for s in ids}
 
 
 def fetch(url: str, dest: Path):
@@ -90,6 +91,8 @@ def main():
         "neighbourhood": {"k": 6, "radius_um": 150, "note": "hexagonal spot grid: 6 direct neighbours at 100 um; radius 150 um = first ring"},
         "genes": "top 3000 HVG (whole transcriptome)", "n_top_genes": 3000,
         "cell_type_column": None, "reference_label_column": "reference_label",
+        "sample_groups": {s: DONOR[s] for s in done},   # 3 donors x 4 sections: held-out groups for alignment.py
+        "programs": "benchmark/programs/human_generic.yaml",
         "reference_label_source": "manual cortical layer annotation ground_truth (Layer_1..Layer_6, WM); 5 or 7 labels per section",
     }, open(ROOT / "datasets" / "dlpfc" / "dataset.yaml", "w", encoding="utf-8"), sort_keys=False)
     print(f"dataset.yaml: {len(done)} of {len(SAMPLES)} samples prepared")

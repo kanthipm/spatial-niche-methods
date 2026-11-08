@@ -11,7 +11,12 @@ datasets:
     n_niches: 10
     k: 15
   starmap_plus_mouse_cns:
-    n_niches: reference  # 13 main tissue regions; sub_region (57) kept for sub-region recovery
+    n_niches: reference  # 13 main tissue regions (coarse level)
+    k: 15
+  starmap_plus_mouse_cns_fine:            # same sections, target = the 57 sub-regions (fine level)
+    dataset: starmap_plus_mouse_cns
+    reference_label_column: sub_region
+    n_niches: reference
     k: 15
   dlpfc:
     n_niches: reference  # cortical layers per section (5 or 7)

@@ -58,6 +58,15 @@ marker genes (`marker_frac`, `marker_unique`), do niches explain known gene prog
 `benchmark/programs/`), do the same niches recur in the other samples (`repro_frac`, marker-set Jaccard). The STARmap
 sub-regions (57) remain available as a finer direct check; they are not a downstream test.
 
+Methodology rules added 2026-11-08 (Kanthi): (1) seeds / parameters of one method are correlated, so alignment uses
+seed-averaged method x sample units, within-dataset correlation and leave-one-group-out validation (groups = datasets,
+donors within DLPFC); (2) same niche count, otherwise the authors' defaults; (3) biological validity, spatial coherence,
+stability and cost are separate dimensions, no single verdict rank; (4) coarse and fine labels both scored where
+available (STARmap 13 / 57, `*_fine` metrics, fine-target grid entry); (5) held-out gene-program prediction from niche
+membership (hypoxia, proliferation, immune, vascular; Neftel states on glioma) against cell-type and spatial kNN
+baselines; (6) cross-sample matching by expression signature (Hungarian) and marker sets, never by niche id. Goal of
+stage one: which label-free metrics best predict ground-truth agreement and downstream usefulness.
+
 ## Testing
 
 - Every runner has a smoke config on a small dataset (`config/*_example*.yaml`); `scripts/run_all_examples.ps1`.

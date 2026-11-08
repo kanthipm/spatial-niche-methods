@@ -41,3 +41,17 @@ cell_type_column: null
 reference_label_column: reference_label
 reference_label_source: manual cortical layer annotation ground_truth (Layer_1..Layer_6,
   WM); 5 or 7 labels per section
+sample_groups:
+  '151507': Br5292
+  '151508': Br5292
+  '151509': Br5292
+  '151510': Br5292
+  '151669': Br5595
+  '151670': Br5595
+  '151671': Br5595
+  '151672': Br5595
+  '151673': Br8100
+  '151674': Br8100
+  '151675': Br8100
+  '151676': Br8100
+programs: benchmark/programs/human_generic.yaml
