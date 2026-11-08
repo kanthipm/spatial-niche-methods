@@ -41,5 +41,5 @@ write_yaml(list(
   samples = lapply(names(samples), function(s) list(id = s, path = file.path("datasets/xenium_glioma/prepared", s))),
   neighbourhood = list(k = 15, radius_um = 50, note = "single-cell imaging; use kNN k=15 or 50 um radius"),
   genes = "all (5K panel)", cell_type_column = "cell_type", cell_type_source = "RCTD first_type, singlets only",
-  reference_label_column = NULL
+  reference_label_column = NULL, programs = "benchmark/programs/glioma.yaml"
 ), file.path(root, "datasets", "xenium_glioma", "dataset.yaml"))
