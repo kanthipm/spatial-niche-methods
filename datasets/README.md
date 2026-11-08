@@ -28,7 +28,7 @@ Rules applied by every `prepare` script:
 
 | dataset | source | role | cell types | reference labels |
 |---|---|---|---|---|
-| `xenium_mouse_brain_10x` | 10x public Xenium v1 mouse brain coronal subset (CTX + HP), 248 genes, 36,602 cells | local development stand-in for Xenium | none | none |
+| `xenium_mouse_brain_10x` | 10x public Xenium v1 mouse brain, 248 genes: three full coronal replicate sections (`prepare.R 1 2 3` -> rep1..3, the benchmark samples; cross-sample reproducibility) plus the CTX + HP subset (`prepare.R` -> sample1, 36,602 cells, smoke tests) | Xenium stand-in, label-free metrics | pseudo (BANKSY clusters, `add_cell_types.R`, sample1 only so far) | none |
 | `xenium_glioma` | lab Xenium 5K SPLIT Seurat objects (cluster paths in `prepare.R`) | target data | `first_type` (RCTD) | none |
 | `starmap_plus_mouse_cns` | STARmap PLUS mouse CNS batch 1 (Shi et al. 2023; the NicheCompass tutorial h5ad), 1,022 genes x 91,246 cells; `prepare.py` | accuracy on imaging data | `Main_molecular_cell_type` (26) | `Main_molecular_tissue_region` (13); `sub_region` (57) for sub-region recovery |
 | `dlpfc` | 12 Visium sections, Maynard et al. 2021 (h5 from the spatialLIBD S3 bucket, positions + manual layer labels from LieberInstitute/HumanPilot); `prepare.py [--samples ...]` | accuracy, standard benchmark | none | cortical layers L1-L6 + WM (5 or 7 per section); unlabelled spots kept with an empty label |

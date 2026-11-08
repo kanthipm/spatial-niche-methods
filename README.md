@@ -72,7 +72,7 @@ $R = "C:\Program Files\R\R-4.6.1\bin\Rscript.exe"
 & $R graphcompass\run_graphcompass.R --config config\graphcompass_example_quick.yaml  # MIBI-TOF, 4 samples, 3 cell types, downloads 240 MB
 & $R graphcompass\run_graphcompass.R --config config\graphcompass_example.yaml        # 8 samples; portrait step ~1 h on 4 cores
 & $R nichecompass\run_nichecompass.R --config config\nichecompass_example.yaml  # STARmap subset, 8 epochs CPU, downloads 123 MB
-& $R datasets\xenium_mouse_brain_10x\prepare.R                                   # prepared Xenium sample (downloads ~15 MB)
+& $R datasets\xenium_mouse_brain_10x\prepare.R                                   # Xenium CTX+HP subset -> prepared/sample1 (downloads ~15 MB); `prepare.R 1 2 3` = full replicate sections (~60 MB each)
 & $R banksy\run_banksy.R             --config config\banksy_xenium_mouse_brain.yaml
 & $R nichecompass\run_nichecompass.R --config config\nichecompass_xenium_mouse_brain.yaml
 & $R cellcharter\run_cellcharter.R   --config config\cellcharter_xenium_mouse_brain.yaml
@@ -153,6 +153,7 @@ The glioma loader (`datasets/xenium_glioma/prepare.R`) also runs there: `$RSCRIP
 | scNiche env | **blocked on this machine**: DGL has no Windows wheels on PyPI and https://data.dgl.ai (the only Windows wheel source) is unreachable here (TLS handshake fails). Runner written from the STARmap tutorial, untested. On Linux `uv pip install dgl` works |
 | GraphSAGE baseline `config/graphsage_xenium_mouse_brain.yaml` | **interrupted** at start (same memory stop). Rerun alone |
 | BANKSY `config/banksy_xenium_mouse_brain_celltypes.yaml` (lambda 0.2 cell typing, all 36,553 cells) + `add_cell_types.R` | **passed**, 193 s, 25 clusters written as pseudo `cell_type` for scNiche / CytoCommunity tests |
+| `benchmark/downstream_metrics.py --all` (label-free: markers per niche, uniqueness, cross-sample Jaccard; program eta2 where a programs yaml is set) on the 5 local runs | **passed**: BANKSY x DLPFC 151673: 6/7 niches with >= 5 markers, 93% of markers unique to one niche; 248-gene Xenium runs: all niches have markers, 3-33% unique. `compute_metrics.py` gained Macro-F1 (0.437 on that DLPFC run); `alignment.py` waits for >= 5 labelled runs |
 | Grid cell BANKSY x DLPFC 151673 x seed 0 via `benchmark/run_grid.py` (target 7 layers, k_geom 6) | **passed**, 201 s: resolution search -> 0.487 (7 clusters); `compute_metrics.py`: ARI 0.358, NMI 0.534, CHAOS 0.060, PAS 0.007; `aggregate.R` and `plot_labels.R` run on it |
 | NicheCompass env (Python 3.10, torch 2.6.0+cpu, PyG 2.8.1, torch_sparse/scatter CPU wheels) | done, imports OK |
 | NicheCompass `config/nichecompass_example.yaml` (4,000 cells, 8 epochs, CPU) | **passed** (third attempt, run alone): 100 prior GPs (OmniPath + MEBOCOST), 185 active GPs, 12 niches, differential GP tests, model saved, all CSVs in `outputs/nichecompass/starmap_smoke_test/`. Total 36 min on this machine (an earlier attempt trained the same 8 epochs in 61 s before being killed, so the slow run reflects memory pressure, not the method). Two earlier attempts were stopped: once by the harness for low memory while GraphCompass ran concurrently, once because scanpy Leiden needs `igraph`/`leidenalg` (now installed by the setup script). |

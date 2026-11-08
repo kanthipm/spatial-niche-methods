@@ -43,7 +43,20 @@ row per run (ARI/NMI/AMI where reference labels exist, CHAOS, PAS, embedding sil
 plus descriptive cell-type agreement). `aggregate.R` ranks per dataset x metric and averages ranks. The equal-
 resolution rule is implemented inside the runners: `target_n_clusters` triggers a bisection on the clustering
 resolution (`common/cluster_search.py`, R equivalent in BANKSY); methods with a direct cluster count get it set.
-Not yet in: NicheCompass CAS/CLISIS/GCS/MLAMI/NASW, sub-region recovery, DLPFC / STARmap loaders.
+Not yet in: NicheCompass CAS/CLISIS/GCS/MLAMI/NASW, spatial connectivity, composition metrics, parameter / subsampling
+robustness, peak memory, scaling.
+
+### Two stages (decided 2026-11-08)
+
+Region labels are anatomy, not niches, and the glioma samples have none. So the labelled public datasets (DLPFC, STARmap,
+Xenium mouse brain replicates once labelled) serve **stage one**: compute the reference-label metrics (ARI, NMI, AMI,
+Macro-F1, each with its own bias) and the label-free metrics on the same runs, and check with `benchmark/alignment.py`
+which label-free metrics track all four. **Stage two** ranks methods on the glioma samples using only the label-free
+metrics that passed, plus spatial organisation, robustness and cost. The label-free "downstream" metrics
+(`benchmark/downstream_metrics.py`) ask whether the niches survive the next analysis step: does each niche have its own
+marker genes (`marker_frac`, `marker_unique`), do niches explain known gene programs (`program_eta2`, programs in
+`benchmark/programs/`), do the same niches recur in the other samples (`repro_frac`, marker-set Jaccard). The STARmap
+sub-regions (57) remain available as a finer direct check; they are not a downstream test.
 
 ## Testing
 
@@ -69,3 +82,4 @@ Not yet in: NicheCompass CAS/CLISIS/GCS/MLAMI/NASW, sub-region recovery, DLPFC /
 | 2026-11-07 | grid runner tested on the laptop with BANKSY seed 0 (target 10 niches, k_geom 15) | two fixes: Rscript located automatically on Windows; generated configs use absolute paths (BANKSY resolves relative paths against the config folder, Python runners against the repo root). The R resolution search hit exactly 10 clusters at resolution 0.1586; the run was then stopped by the laptop memory guard before writing outputs. Grid runs on the cluster |
 | 2026-11-07 | datasets: `starmap_plus_mouse_cns` (from the local NicheCompass tutorial h5ad; 13 region labels + 57 sub-regions) and `dlpfc` (S3 h5 + HumanPilot positions/labels, microns from spot diameter) loaders; grid knobs for radius and HVG count; run index always covers the full grid | STARmap prepared (91,246 cells); DLPFC 151673 prepared (3,639 spots, 3,611 labelled, spot spacing 92 um); dry run 75 cells over 3 datasets |
 | 2026-11-07 | first complete grid cell on a labelled dataset: BANKSY on DLPFC 151673 (seed 0) -> metrics -> ranking -> map | passed on the laptop in 201 s; ARI 0.358 / NMI 0.534 against the manual layers, 7 clusters hit exactly by the resolution search. compute_metrics takes dataset/sample/seed from the run index |
+| 2026-11-08 | label-free downstream metrics (`downstream_metrics.py`: marker_frac / marker_unique / program_eta2 / repro_frac), Macro-F1, `alignment.py` (label-free vs all four accuracy metrics), two-stage design written down; all 12 DLPFC sections prepared; `run_grid.py --samples`; Xenium mouse brain loader extended to the three full replicate sections | downstream metrics run on the 5 local runs: BANKSY x DLPFC 151673 marker_frac 0.83, marker_unique 0.93, Macro-F1 0.437; on the 248-gene Xenium subset every niche has markers but marker_unique 0.03-0.33 (panel-size caveat). Laptop grid: BANKSY / STAGATE / GraphST / GraphSAGE / CellCharter on DLPFC 151507, 151669, 151673 x 3 seeds running one at a time |
