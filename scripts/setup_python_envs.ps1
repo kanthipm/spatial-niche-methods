@@ -38,7 +38,7 @@ uv venv envs\stagate --python 3.10
 $st = "envs\stagate\Scripts\python.exe"
 uv pip install --python $st "torch==2.6.0" --index-url https://download.pytorch.org/whl/cpu
 uv pip install --python $st torch_geometric pyg_lib torch_scatter torch_sparse -f https://data.pyg.org/whl/torch-2.6.0+cpu.html
-uv pip install --python $st -e vendor\STAGATE_pyG pyyaml scanpy igraph leidenalg louvain "setuptools<81" "numpy<2" "scipy<1.15"
+uv pip install --python $st -e vendor\STAGATE_pyG pyyaml scanpy scikit-misc igraph leidenalg louvain "setuptools<81" "numpy<2" "scipy<1.15"
 & $st -W ignore -c "import STAGATE_pyG, torch_geometric; print('STAGATE_pyG ok, pyg', torch_geometric.__version__)"
 
 # ---- GraphST (authors pin py3.8/torch1.8; runs on this stack). POT is imported by GraphST.preprocess.
