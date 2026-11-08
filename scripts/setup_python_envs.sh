@@ -28,7 +28,7 @@ uv venv envs/stagate --python 3.10
 ST=envs/stagate/bin/python
 uv pip install --python $ST "torch==2.6.0" --index-url https://download.pytorch.org/whl/cpu
 uv pip install --python $ST torch_geometric pyg_lib torch_scatter torch_sparse -f https://data.pyg.org/whl/torch-2.6.0+cpu.html
-uv pip install --python $ST -e vendor/STAGATE_pyG pyyaml scanpy igraph leidenalg louvain "setuptools<81" "numpy<2" "scipy<1.15"
+uv pip install --python $ST -e vendor/STAGATE_pyG pyyaml scanpy scikit-misc igraph leidenalg louvain "setuptools<81" "numpy<2" "scipy<1.15"
 
 uv venv envs/graphst --python 3.10
 GS=envs/graphst/bin/python
