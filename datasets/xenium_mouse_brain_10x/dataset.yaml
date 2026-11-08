@@ -1,17 +1,22 @@
 name: xenium_mouse_brain_10x
 technology: Xenium v1 (248-gene mouse brain panel)
 species: mouse
-source: https://cf.10xgenomics.com/samples/xenium/1.0.2/Xenium_V1_FF_Mouse_Brain_Coronal_Subset_CTX_HP/Xenium_V1_FF_Mouse_Brain_Coronal_Subset_CTX_HP_outs.zip
-  (matrix + cells.csv downloaded separately)
+source: https://cf.10xgenomics.com/samples/xenium/1.0.2/Xenium_V1_FF_Mouse_Brain_MultiSection_{1,2,3}
+  (full coronal replicates); _Coronal_Subset_CTX_HP = prepared/sample1 (smoke tests
+  only)
 coordinate_units: micron
 samples:
-- id: sample1
-  path: datasets/xenium_mouse_brain_10x/prepared/sample1
+- id: rep1
+  path: datasets/xenium_mouse_brain_10x/prepared/rep1
+- id: rep2
+  path: datasets/xenium_mouse_brain_10x/prepared/rep2
+- id: rep3
+  path: datasets/xenium_mouse_brain_10x/prepared/rep3
 neighbourhood:
   k: 15.0
   radius_um: 50.0
   note: single-cell imaging; use kNN k=15 or 50 um radius
 genes: all (targeted panel)
-cell_type_column: cell_type
+cell_type_column: ~
 reference_label_column: ~
-cell_type_source: BANKSY lambda=0.2 leiden clusters (pseudo cell types, test use only)
+cell_type_source: ~
