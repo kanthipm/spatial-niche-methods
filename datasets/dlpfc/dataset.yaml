@@ -6,8 +6,30 @@ source: Maynard et al. 2021 (Nat Neurosci); h5 from spatial-dlpfc S3, positions 
   layer labels from LieberInstitute/HumanPilot
 coordinate_units: micron (full-res pixels / (spot_diameter_fullres / 65 um))
 samples:
+- id: '151507'
+  path: datasets/dlpfc/prepared/151507
+- id: '151508'
+  path: datasets/dlpfc/prepared/151508
+- id: '151509'
+  path: datasets/dlpfc/prepared/151509
+- id: '151510'
+  path: datasets/dlpfc/prepared/151510
+- id: '151669'
+  path: datasets/dlpfc/prepared/151669
+- id: '151670'
+  path: datasets/dlpfc/prepared/151670
+- id: '151671'
+  path: datasets/dlpfc/prepared/151671
+- id: '151672'
+  path: datasets/dlpfc/prepared/151672
 - id: '151673'
   path: datasets/dlpfc/prepared/151673
+- id: '151674'
+  path: datasets/dlpfc/prepared/151674
+- id: '151675'
+  path: datasets/dlpfc/prepared/151675
+- id: '151676'
+  path: datasets/dlpfc/prepared/151676
 neighbourhood:
   k: 6
   radius_um: 150

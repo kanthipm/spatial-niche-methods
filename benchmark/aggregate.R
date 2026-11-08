@@ -10,14 +10,21 @@ root <- normalizePath(file.path(dirname(script), ".."))
 res_dir <- file.path(root, "benchmark", "results")
 metrics_file <- if (length(args)) args[1] else file.path(res_dir, "metrics.csv")
 m <- fread(metrics_file)
+ds_file <- file.path(dirname(metrics_file), "downstream.csv")   # label-free metrics (downstream_metrics.py), joined by run
+if (file.exists(ds_file)) {
+  d <- fread(ds_file)[, .(run_dir, marker_frac, markers_median, marker_unique, program_eta2, repro_frac, repro_jaccard)]
+  m <- merge(m, d, by = "run_dir", all.x = TRUE)
+}
 
 # metric -> direction (higher / lower is better); descriptive columns are reported but not ranked
-dirs <- c(ari = "higher", nmi = "higher", ami = "higher", chaos = "lower", pas = "lower",
-          emb_silhouette = "higher", stability_ari = "higher", runtime_sec = "lower")
-groups <- c(ari = "accuracy", nmi = "accuracy", ami = "accuracy", chaos = "spatial", pas = "spatial",
-            emb_silhouette = "embedding", stability_ari = "robustness", runtime_sec = "cost")
+dirs <- c(ari = "higher", nmi = "higher", ami = "higher", macro_f1 = "higher", chaos = "lower", pas = "lower",
+          emb_silhouette = "higher", stability_ari = "higher", runtime_sec = "lower",
+          marker_frac = "higher", marker_unique = "higher", program_eta2 = "higher", repro_frac = "higher", repro_jaccard = "higher")
+groups <- c(ari = "accuracy", nmi = "accuracy", ami = "accuracy", macro_f1 = "accuracy", chaos = "spatial", pas = "spatial",
+            emb_silhouette = "embedding", stability_ari = "robustness", runtime_sec = "cost",
+            marker_frac = "label_free", marker_unique = "label_free", program_eta2 = "label_free", repro_frac = "label_free", repro_jaccard = "label_free")
 present <- intersect(names(dirs), names(m))
-descr <- intersect(c("n_cells", "n_clusters", "cluster_balance", "ct_ari", "ct_entropy"), names(m))
+descr <- intersect(c("n_cells", "n_clusters", "cluster_balance", "ct_ari", "ct_entropy", "markers_median"), names(m))
 
 # 1. mean over seeds and samples -> one row per method x dataset
 per_ds <- m[, lapply(.SD, function(x) mean(as.numeric(x), na.rm = TRUE)), by = .(method, dataset), .SDcols = c(present, descr)]

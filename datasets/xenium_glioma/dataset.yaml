@@ -20,3 +20,4 @@ genes: top 3000 HVG (5k panel treated as whole-transcriptome-like)
 cell_type_column: cell_type
 reference_label_column: ~
 cell_type_source: RCTD first_type (singlets only)
+programs: benchmark/programs/glioma.yaml

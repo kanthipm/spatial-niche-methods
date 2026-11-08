@@ -8,6 +8,7 @@
 Dataset / sample come from the run's input path (datasets/<dataset>/prepared/<sample>); seed from
 benchmark/results/runs.csv when the run is part of the grid. Metrics (direction in benchmark/aggregate.R):
   ari, nmi, ami          agreement with reference_label in cells.csv (labelled datasets only)        higher
+  macro_f1               clusters matched one-to-one to reference labels (Hungarian), mean F1 per label higher
   chaos                  spatial continuity: mean 1-NN distance within clusters, z-scored coords     lower
   pas                    fraction of cells whose label differs from >= 6 of their 10 nearest cells    lower
   emb_silhouette         silhouette of the labels in the method's embedding (<= 5000 cells)           higher
@@ -26,6 +27,7 @@ import pandas as pd
 from scipy.stats import entropy
 from sklearn.metrics import adjusted_mutual_info_score, adjusted_rand_score, normalized_mutual_info_score, silhouette_score
 from sklearn.neighbors import NearestNeighbors
+from scipy.optimize import linear_sum_assignment
 
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT / "benchmark" / "results"
@@ -67,6 +69,20 @@ def pas(labels: np.ndarray, coords: np.ndarray, k: int = 10) -> float:
     return float((diff >= 6).mean())
 
 
+def macro_f1(ref: np.ndarray, labels: np.ndarray) -> float:
+    """Match clusters to reference labels one-to-one (maximum total overlap), F1 per reference label, unweighted mean.
+    Unmatched reference labels (more labels than clusters) score 0."""
+    tab = pd.crosstab(pd.Series(ref, name="ref"), pd.Series(labels, name="cl"))
+    r, c = linear_sum_assignment(-tab.to_numpy())
+    f1 = np.zeros(tab.shape[0])
+    for i, j in zip(r, c):
+        tp = tab.iat[i, j]
+        prec = tp / tab.iloc[:, j].sum() if tab.iloc[:, j].sum() else 0.0
+        rec = tp / tab.iloc[i].sum()
+        f1[i] = 2 * prec * rec / (prec + rec) if prec + rec else 0.0
+    return float(f1.mean())
+
+
 def norm_entropy(counts) -> float:
     counts = np.asarray(counts, dtype=float)
     return float(entropy(counts) / np.log(len(counts))) if len(counts) > 1 else 0.0
@@ -106,7 +122,7 @@ def metrics_for(run_dir: Path, seeds: dict) -> dict:
             m = cells["reference_label"].notna().to_numpy()
             ref = cells["reference_label"].astype(str).to_numpy()[m]
             row.update(ari=adjusted_rand_score(ref, labels[m]), nmi=normalized_mutual_info_score(ref, labels[m]),
-                       ami=adjusted_mutual_info_score(ref, labels[m]))
+                       ami=adjusted_mutual_info_score(ref, labels[m]), macro_f1=macro_f1(ref, labels[m]))
         if "cell_type" in cells and cells["cell_type"].notna().any():
             m = cells["cell_type"].notna().to_numpy()
             ct = cells["cell_type"].astype(str)[m]

@@ -127,6 +127,7 @@ def main():
     ap.add_argument("--methods", nargs="*")
     ap.add_argument("--datasets", nargs="*")
     ap.add_argument("--seeds", nargs="*", type=int)
+    ap.add_argument("--samples", nargs="*")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--force", action="store_true")
     a = ap.parse_args()
@@ -134,7 +135,7 @@ def main():
     methods_cfg = yaml.safe_load((BENCH / "methods.yaml").read_text(encoding="utf-8"))
     runs = build_runs(grid, methods_cfg)
     selected = [r for r in runs if (not a.methods or r['method'] in a.methods) and (not a.datasets or r['dataset'] in a.datasets)
-                and (not a.seeds or r['seed'] in a.seeds)]
+                and (not a.seeds or r['seed'] in a.seeds) and (not a.samples or str(r['sample']) in a.samples)]
     rscript = find_rscript()
     log_dir = ROOT / "logs" / "grid"
     log_dir.mkdir(parents=True, exist_ok=True)
