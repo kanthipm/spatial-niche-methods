@@ -37,6 +37,7 @@ def dataset_info(name: str) -> dict:
     return {"samples": [(s["id"], ROOT / s["path"]) for s in y["samples"]],
             "cell_type_column": y.get("cell_type_column"),
             "reference_label_column": y.get("reference_label_column"),
+            "species": y.get("species"),
             "sample_groups": y.get("sample_groups") or {},
             "k": (y.get("neighbourhood") or {}).get("k"),
             "radius": (y.get("neighbourhood") or {}).get("radius_um", (y.get("neighbourhood") or {}).get("radius")),
@@ -80,6 +81,8 @@ def build_runs(grid: dict, methods_cfg: dict):
                     # absolute paths: runners resolve relative paths differently (BANKSY: config dir; Python: repo root)
                     cfg["input"]["path"] = sdir.resolve().as_posix()
                     cfg["output_dir"] = (ROOT / "outputs" / m).resolve().as_posix()
+                    if "species" in cfg and info["species"]:   # gene-program databases follow the dataset, not the template
+                        cfg["species"] = info["species"]
                     if mc.get("seed"):
                         set_path(cfg, mc["seed"], int(seed))
                     if mc.get("target_n"):
