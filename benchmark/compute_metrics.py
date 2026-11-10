@@ -1,22 +1,12 @@
-"""Layer 3b: one metrics row per run folder, from the output contract files only.
+"""One metrics row per run, from the output contract files only. -> benchmark/results/metrics.csv
 
-    python benchmark/compute_metrics.py                      # grid runs listed in benchmark/results/runs.csv
-    python benchmark/compute_metrics.py --all                # every outputs/<method>/<run_id> with status success
-    python benchmark/compute_metrics.py outputs/banksy/x ... # given run folders
-    -> benchmark/results/metrics.csv
+    python benchmark/compute_metrics.py [--all | run dirs ...]
 
-Dataset / sample come from the run's input path (datasets/<dataset>/prepared/<sample>); seed from
-benchmark/results/runs.csv when the run is part of the grid. Metrics (direction in benchmark/aggregate.R):
-  ari, nmi, ami          agreement with reference_label in cells.csv (labelled datasets only)        higher
-  macro_f1               clusters matched one-to-one to reference labels (Hungarian), mean F1 per label higher
-  *_fine                 the same four against the dataset's fine_label_column (dataset.yaml), when it exists
-  chaos                  spatial continuity: mean 1-NN distance within clusters, z-scored coords     lower
-  pas                    fraction of cells whose label differs from >= 6 of their 10 nearest cells    lower
-  emb_silhouette         silhouette of the labels in the method's embedding (<= 5000 cells)           higher
-  stability_ari          mean pairwise ARI between seeds of the same method / sample                  higher
-  runtime_sec            from run_metadata.json                                                       lower
-  ct_ari, ct_entropy     how far labels follow cell types (ARI; mean normalised entropy of cell types per niche)
-  n_clusters, n_cells, cluster_balance (normalised entropy of cluster sizes)                           descriptive
+  ari / nmi / ami / macro_f1   agreement with reference_label (macro_f1: Hungarian cluster<->label match); *_fine = fine labels
+  chaos, pas                   spatial continuity (lower = smoother)
+  emb_silhouette               labels in the method's embedding
+  stability_ari                mean pairwise ARI between seeds
+  runtime_sec, ct_ari, ct_entropy, n_clusters, cluster_balance
 """
 import json
 import sys
@@ -72,8 +62,6 @@ def pas(labels: np.ndarray, coords: np.ndarray, k: int = 10) -> float:
 
 
 def macro_f1(ref: np.ndarray, labels: np.ndarray) -> float:
-    """Match clusters to reference labels one-to-one (maximum total overlap), F1 per reference label, unweighted mean.
-    Unmatched reference labels (more labels than clusters) score 0."""
     tab = pd.crosstab(pd.Series(ref, name="ref"), pd.Series(labels, name="cl"))
     r, c = linear_sum_assignment(-tab.to_numpy())
     f1 = np.zeros(tab.shape[0])
@@ -101,15 +89,15 @@ def ct_entropy(labels: pd.Series, ct: pd.Series) -> float:
 
 def metrics_for(run_dir: Path, seeds: dict) -> dict:
     meta, lab, co, emb, cells, path = load_run(run_dir)
-    # dataset / sample from the prepared path  .../datasets/<dataset>/prepared/<sample>  (absolute or relative)
+    # dataset / sample / seed: from the run index for grid runs, from metadata for derived (_std) runs, else from the input path
     parts = Path(path).parts if path else ()
     dataset, sample = "unknown", parts[-1] if parts else "unknown"
     if "prepared" in parts and parts.index("prepared") >= 1:
         dataset = parts[parts.index("prepared") - 1]
     info = seeds.get(run_dir.relative_to(ROOT).as_posix())
-    if isinstance(info, dict):   # grid run: take the index entry
+    if isinstance(info, dict):
         dataset, sample = info["dataset"], info["sample"]
-    elif meta.get("seed") is not None:   # derived run (reconstruct.py): index fields carried in its metadata
+    elif meta.get("seed") is not None:
         info = {"dataset": meta.get("dataset") or dataset, "sample": meta.get("sample") or sample, "seed": meta["seed"],
                 "group": meta.get("group") or dataset, "label_column": None}
         dataset, sample = info["dataset"], info["sample"]
@@ -118,7 +106,7 @@ def metrics_for(run_dir: Path, seeds: dict) -> dict:
     if ds_yaml is not None and not ds_yaml.is_absolute():
         ds_yaml = ROOT / ds_yaml
     ds_meta = yaml.safe_load(ds_yaml.read_text(encoding="utf-8")) if ds_yaml is not None and ds_yaml.exists() else {}
-    row = {"method": run_dir.parent.name, "run_id": run_dir.name, "run_dir": run_dir.relative_to(ROOT).as_posix(),   # folder names = grid names
+    row = {"method": run_dir.parent.name, "run_id": run_dir.name, "run_dir": run_dir.relative_to(ROOT).as_posix(),
            "dataset": dataset, "sample": sample, "seed": info["seed"] if isinstance(info, dict) else None,
            "group": info.get("group", dataset) if isinstance(info, dict) else dataset,
            "label_column": info.get("label_column") if isinstance(info, dict) else None,
@@ -129,6 +117,7 @@ def metrics_for(run_dir: Path, seeds: dict) -> dict:
         rng = np.random.default_rng(0)
         sel = rng.choice(len(labels), size=min(5000, len(labels)), replace=False)
         row["emb_silhouette"] = float(silhouette_score(emb[sel], labels[sel]))
+    # reference-label metrics (coarse and, if the dataset has one, fine) and cell-type agreement
     if cells is not None:
         fine_col = ds_meta.get("fine_label_column")
         for col, suffix in (("reference_label", ""), (fine_col, "_fine")):
@@ -185,7 +174,7 @@ def main(argv):
             continue
         try:
             row = metrics_for(d, seeds)
-        except Exception as e:  # keep going; report at the end
+        except Exception as e:
             print(f"FAIL {d.relative_to(ROOT).as_posix()}: {type(e).__name__}: {e}")
             continue
         labels_by_run[row["run_dir"]] = pd.read_csv(d / "labels.csv", dtype={"cell_id": str}).set_index("cell_id")["label"].astype(str)

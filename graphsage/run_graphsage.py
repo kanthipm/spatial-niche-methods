@@ -1,10 +1,5 @@
-"""GraphSAGE baseline (not a published spatial method): a plain graph auto-encoder with PyG SAGEConv layers on
-the spatial KNN graph, trained to reconstruct normalised expression; embedding clustered with Leiden.
-
-Purpose in the benchmark: measure what the published methods add over a generic GNN. Kept deliberately simple:
-  normalize_total/log1p (HVG if > n_top genes) -> KNN graph (k from config) -> SAGEConv(in,hidden) -> SAGEConv(hidden,
-  latent) -> Linear decoder -> MSE -> sc.pp.neighbors(use_rep) -> leiden(resolution).
-"""
+"""GraphSAGE baseline (not a published method): SAGEConv autoencoder on the spatial kNN graph, trained to reconstruct
+expression; embedding clustered with Leiden. Measures what the published methods add over a generic GNN."""
 from __future__ import annotations
 
 import argparse
@@ -74,6 +69,7 @@ def main() -> int:
     torch.manual_seed(seed)
     np.random.seed(seed)
 
+    # input
     inp = cfg["input"]
     adata = load_input(cfg)
     spatial_key = inp.get("spatial_key", "spatial")
@@ -87,6 +83,7 @@ def main() -> int:
     sample_key = inp.get("sample_key", "sample_id")
     log(f"Input: {adata.n_obs} cells x {adata.n_vars} genes")
 
+    # preprocessing: HVG (if asked), normalise, log, scale
     pp = cfg.get("preprocess", {})
     n_top = pp.get("n_top_genes")
     if n_top and adata.n_vars > int(n_top):
@@ -97,7 +94,7 @@ def main() -> int:
     sc.pp.scale(adata, max_value=10)
     X = torch.tensor(np.asarray(adata.X, dtype=np.float32))
 
-    # KNN graph per sample, concatenated with offsets
+    # spatial kNN graph, per sample
     k = int(cfg.get("spatial_graph", {}).get("k", 15))
     coords = adata.obsm[spatial_key][:, :2]
     groups = adata.obs[sample_key].astype(str).values if sample_key in adata.obs else np.array(["s"] * adata.n_obs)
@@ -111,6 +108,7 @@ def main() -> int:
     edge_index = torch.tensor(np.vstack([np.concatenate(rows), np.concatenate(cols)]), dtype=torch.long)
     log(f"Spatial KNN graph: k={k}, {edge_index.shape[1]} directed edges")
 
+    # train the autoencoder
     tr = cfg.get("training", {})
     device = torch.device("cuda" if torch.cuda.is_available() and tr.get("use_cuda_if_available", True) else "cpu")
     model = SageAE(X.shape[1], int(tr.get("hidden", 256)), int(tr.get("latent", 32))).to(device)
@@ -131,15 +129,17 @@ def main() -> int:
         z, _ = model(X, edge_index)
     adata.obsm["X_graphsage"] = z.cpu().numpy()
 
+    # Leiden on the embedding; target_n_clusters bisects the resolution
     cl = cfg.get("clustering", {})
     sc.pp.neighbors(adata, use_rep="X_graphsage", random_state=seed)
     res = float(cl.get("resolution", 0.5))
-    if cl.get("target_n_clusters"):   # equal-resolution rule
+    if cl.get("target_n_clusters"):
         res, _ = cluster_to_target(adata, int(cl["target_n_clusters"]), seed=seed, key_added="domain", log=log)
     else:
         sc.tl.leiden(adata, resolution=res, random_state=seed, key_added="domain")
     log(f"Domains: {adata.obs['domain'].nunique()} (leiden, resolution {res:.4f})")
 
+    # output contract
     obs = adata.obs
     pd.DataFrame({"cell_id": obs.index, "label": obs["domain"].astype(str).values}).to_csv(out_dir / "labels.csv", index=False)
     pd.DataFrame(adata.obsm["X_graphsage"], index=obs.index).rename_axis("cell_id").to_csv(out_dir / "embedding.csv")

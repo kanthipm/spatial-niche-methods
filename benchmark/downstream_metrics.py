@@ -1,25 +1,10 @@
-"""Layer 3c: label-free "downstream" metrics per run, from the niche labels plus the prepared counts.
+"""Label-free metrics per run, from the niche labels plus the prepared counts. -> benchmark/results/downstream.csv
 
-    python benchmark/downstream_metrics.py                      # grid runs listed in benchmark/results/runs.csv
-    python benchmark/downstream_metrics.py --all                # every outputs/<method>/<run_id> with status success
-    python benchmark/downstream_metrics.py outputs/banksy/x ... # given run folders
-    -> benchmark/results/downstream.csv, results/markers/<method>__<run_id>.csv, results/programs/<method>__<run_id>.csv
+    python benchmark/downstream_metrics.py [--all | run dirs ...]
 
-Questions these answer (no reference labels needed; biological validity dimension):
-  marker_frac        does each niche have its own genes? fraction of niches with >= MIN_MARKERS one-vs-rest markers
-                     (Wilcoxon on log-normalised counts; padj < 0.01, log2FC > 1, expressed in >= 20% of the niche)   higher
-  markers_median     median number of markers per niche                                                             descriptive
-  marker_unique      mean fraction of a niche's markers found in no other niche of the same run                      higher
-  program_r2_niche   are the niches useful for predicting biology? per-cell gene-program scores (dataset.yaml
-                     `programs` yaml); niche means fitted on half the cells predict the other half (R2, mean over
-                     programs). Baselines on the same split: program_r2_celltype (cell-type means, if a cell_type
-                     column exists) and program_r2_spatial (kNN regression on coordinates, k = 15).                  higher
-  program_gain_celltype / program_gain_spatial   r2_niche minus the baseline                                        higher
-  repro_corr         do the same niches appear in the other samples? niche signatures (mean log expression, z-scored
-                     per gene across the run's niches) matched one-to-one between samples (Hungarian, same method and
-                     seed); mean matched Pearson correlation                                                         higher
-  repro_frac, repro_jaccard   marker-set view of the same question: for each niche the best top-50 marker Jaccard
-                     with the niches of each other sample; fraction >= REPRO_JACCARD and mean                        higher
+  marker_frac, markers_median, marker_unique   does each niche have its own marker genes? (one-vs-rest Wilcoxon)
+  program_r2_niche (+ _celltype / _spatial baselines, gains)   do niche means predict held-out gene-program scores?
+  repro_corr, repro_frac, repro_jaccard        do the same niches recur in the other samples? (signature / marker-set match)
 """
 import json
 import sys
@@ -40,9 +25,9 @@ ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT / "benchmark" / "results"
 MIN_CELLS = 20          # niches smaller than this are not tested
 MIN_MARKERS = 5         # "has its own genes" threshold
-TOP_MARKERS = 50        # marker set used for cross-sample matching (top by Wilcoxon score)
-REPRO_JACCARD = 0.25    # a niche is reproduced if its best match in another sample shares this much of the marker set
-MAX_CELLS = 100_000     # subsample larger runs (seed 0) before the DE test
+TOP_MARKERS = 50        # marker set used for cross-sample matching
+REPRO_JACCARD = 0.25    # marker-set overlap that counts as the same niche
+MAX_CELLS = 100_000     # subsample larger runs before the DE test
 warnings.filterwarnings("ignore", category=FutureWarning)
 warnings.filterwarnings("ignore", category=UserWarning)
 warnings.filterwarnings("ignore", category=RuntimeWarning)
@@ -87,6 +72,7 @@ def run_info(run_dir: Path, index: dict):
 
 
 def markers_for(a: sc.AnnData, labels: pd.Series) -> pd.DataFrame:
+    """One-vs-rest Wilcoxon markers per niche: padj < 0.01, log2FC > 1, expressed in >= 20% of the niche."""
     a = a[labels.index].copy()
     if a.n_obs > MAX_CELLS:
         keep = np.random.default_rng(0).choice(a.n_obs, MAX_CELLS, replace=False)
@@ -122,7 +108,7 @@ def marker_summary(markers: pd.DataFrame, niches: list) -> dict:
 
 
 def signatures(a: sc.AnnData, labels: pd.Series) -> pd.DataFrame:
-    """niche x gene mean log expression, z-scored per gene across the run's niches (relative signature)."""
+    """niche x gene mean log expression, z-scored per gene across the run's niches."""
     a = a[labels.index]
     cats = pd.Categorical(labels.to_numpy())
     ind = sp.csr_matrix((np.ones(len(cats)), (cats.codes, np.arange(len(cats)))), shape=(len(cats.categories), len(cats)))
@@ -146,7 +132,7 @@ def group_mean_predict(train_keys, train_y, test_keys):
 
 
 def program_prediction(a: sc.AnnData, labels: pd.Series, programs: dict) -> pd.DataFrame:
-    """Held-out R2 of per-cell program scores from niche membership vs cell-type and spatial baselines (50/50 cell split)."""
+    """Held-out R2 of per-cell program scores from niche means vs cell-type means and spatial kNN (50/50 cell split)."""
     a = a[labels.index].copy()
     n = a.n_obs
     rng = np.random.default_rng(0)
@@ -156,7 +142,7 @@ def program_prediction(a: sc.AnnData, labels: pd.Series, programs: dict) -> pd.D
     niche = labels.to_numpy()
     ct = a.obs["cell_type"].astype(str).to_numpy() if "cell_type" in a.obs and a.obs["cell_type"].notna().all() else None
     xy = a.obs[["x", "y"]].to_numpy(dtype=float)
-    knn = KNeighborsRegressor(n_neighbors=15).fit(xy[train], np.zeros(train.sum()))   # refit per program below
+    knn = KNeighborsRegressor(n_neighbors=15).fit(xy[train], np.zeros(train.sum()))
     rows = []
     for name, genes in programs.items():
         present = [g for g in genes if g in a.var_names]
@@ -186,6 +172,8 @@ def load_programs(prep: Path) -> dict:
 
 
 def add_reproducibility(df: pd.DataFrame, marker_sets: dict, sigs: dict) -> pd.DataFrame:
+    """Per method x dataset x seed: match niches one-to-one across samples (Hungarian on signature correlation) and
+    by best marker-set Jaccard; never by niche id."""
     for c in ("repro_frac", "repro_jaccard", "repro_corr"):
         df[c] = np.nan
     df["repro_n_samples"] = 0
@@ -234,6 +222,7 @@ def main(argv):
     (RESULTS / "markers").mkdir(parents=True, exist_ok=True)
     (RESULTS / "programs").mkdir(parents=True, exist_ok=True)
     rows, marker_sets, sigs, cache = [], {}, {}, {}
+    # runs sorted by sample so one prepared sample is in memory at a time
     for d in sorted(dirs, key=lambda p: str(run_info(p, index)[1]) if (p / "run_metadata.json").exists() else ""):
         meta, prep, info = run_info(d, index)
         if meta.get("status") != "success" or not (d / "labels.csv").exists() or prep is None or not (prep / "counts.mtx").exists():
@@ -241,7 +230,7 @@ def main(argv):
             continue
         try:
             if prep not in cache:
-                cache = {prep: load_prepared(prep)}          # one sample in memory at a time (dirs sorted by sample)
+                cache = {prep: load_prepared(prep)}
             a = cache[prep]
             lab = pd.read_csv(d / "labels.csv", dtype={"cell_id": str}).set_index("cell_id")["label"].astype(str)
             lab = lab[lab.index.isin(a.obs_names)]

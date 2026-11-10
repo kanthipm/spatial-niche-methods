@@ -1,11 +1,6 @@
-"""Layer 3a: generate one config per (dataset, sample, method, seed) and run them one after another.
+"""Generate one config per (dataset, sample, method, seed) from benchmark/grid.yaml and run them one after another.
 
-    python benchmark/run_grid.py                       # everything in benchmark/grid.yaml not yet successful
-    python benchmark/run_grid.py --dry-run             # only write benchmark/configs/ and benchmark/results/runs.csv
-    python benchmark/run_grid.py --methods banksy stagate --datasets xenium_mouse_brain_10x --seeds 0
-
-Runs are skipped when outputs/<method>/<run_id>/run_metadata.json already says status success (--force reruns).
-Rscript comes from the RSCRIPT env var (cluster container wrapper) or PATH. Logs: logs/grid/<method>__<run_id>.log.
+    python benchmark/run_grid.py [--methods ...] [--datasets ...] [--samples ...] [--seeds ...] [--dry-run] [--force]
 """
 import argparse
 import csv
@@ -49,9 +44,10 @@ def n_distinct(sample_dir: Path, col: str) -> int:
 
 
 def build_runs(grid: dict, methods_cfg: dict):
+    """Fill each method's template (benchmark/templates) with the dataset's shared settings: niche count, k, seed, species."""
     runs = []
     for ds_name, ds_cfg in grid["datasets"].items():
-        src = ds_cfg.get("dataset", ds_name)          # grid entry may alias a dataset folder (e.g. a finer label level)
+        src = ds_cfg.get("dataset", ds_name)          # a grid entry may alias a dataset folder (e.g. the fine label level)
         if not (ROOT / "datasets" / src / "dataset.yaml").exists():
             print(f"skip {ds_name}: no datasets/{src}/dataset.yaml")
             continue
@@ -78,10 +74,9 @@ def build_runs(grid: dict, methods_cfg: dict):
                     cfg = yaml.safe_load((BENCH / "templates" / f"{m}.yaml").read_text(encoding="utf-8"))
                     run_id = f"{ds_name}__{sid}__s{seed}"
                     cfg["run_id"] = run_id
-                    # absolute paths: runners resolve relative paths differently (BANKSY: config dir; Python: repo root)
-                    cfg["input"]["path"] = sdir.resolve().as_posix()
+                    cfg["input"]["path"] = sdir.resolve().as_posix()      # absolute: runners resolve relative paths differently
                     cfg["output_dir"] = (ROOT / "outputs" / m).resolve().as_posix()
-                    if "species" in cfg and info["species"]:   # gene-program databases follow the dataset, not the template
+                    if "species" in cfg and info["species"]:
                         cfg["species"] = info["species"]
                     if mc.get("seed"):
                         set_path(cfg, mc["seed"], int(seed))
@@ -110,7 +105,6 @@ def build_runs(grid: dict, methods_cfg: dict):
 
 
 def find_rscript() -> str:
-    """RSCRIPT env var (cluster container wrapper) > Rscript on PATH > newest R install under Program Files."""
     if os.environ.get("RSCRIPT"):
         return os.environ["RSCRIPT"]
     if shutil.which("Rscript"):
@@ -149,6 +143,7 @@ def main():
     log_dir.mkdir(parents=True, exist_ok=True)
     for r in runs:
         r["status"], r["runtime_sec"] = run_status(ROOT / r["run_dir"])
+    # run the selected cells one at a time; finished ones are skipped unless --force
     for r in selected:
         status, rt = r["status"], r["runtime_sec"]
         if a.dry_run:
@@ -165,6 +160,7 @@ def main():
         if p.returncode != 0 or r["status"] != "success":
             r["status"] = r["status"] or f"failed (exit {p.returncode})"
             print(f"FAIL  {r['method']:<14} {r['run_id']}: see {log.relative_to(ROOT).as_posix()}")
+    # run index: every grid cell with its status (read by the metric scripts)
     out = BENCH / "results" / "runs.csv"
     out.parent.mkdir(exist_ok=True)
     fields = list(runs[0].keys()) if runs else ["run_id"]

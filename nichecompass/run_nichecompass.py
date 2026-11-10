@@ -1,8 +1,4 @@
-"""Run NicheCompass (Lotfollahi-lab/nichecompass) from a YAML config.
-
-Follows docs/tutorials/notebooks/mouse_cns_single_sample.ipynb (and the sample-integration
-notebook for the categorical-covariate / multi-sample settings).
-"""
+"""NicheCompass (Lotfollahi-lab/nichecompass) from a YAML config, following the authors' single-sample tutorial."""
 from __future__ import annotations
 
 import argparse
@@ -13,7 +9,7 @@ from datetime import datetime
 from pathlib import Path
 
 warnings.filterwarnings("ignore")
-for _s in (sys.stdout, sys.stderr):  # Windows consoles default to cp1252; the trainer prints unicode progress bars
+for _s in (sys.stdout, sys.stderr):  # the trainer prints unicode progress bars; Windows consoles default to cp1252
     if hasattr(_s, "reconfigure"):
         _s.reconfigure(errors="replace")
 
@@ -35,14 +31,13 @@ from common.anndata_io import (REPO_ROOT, anndata_from_csv, anndata_from_prepare
                                resolve, write_metadata)
 
 VENDOR = REPO_ROOT / "vendor" / "nichecompass"
-TUTORIAL_GDRIVE_ID = "1MOjIyue7a-JDAcnAseqIljDyoO7KtH99"  # starmap_plus_mouse_cns_batch1.h5ad (from the tutorial)
+TUTORIAL_GDRIVE_ID = "1MOjIyue7a-JDAcnAseqIljDyoO7KtH99"  # starmap_plus_mouse_cns_batch1.h5ad (tutorial data)
 
 
 def log(msg: str) -> None:
     print(f"[{datetime.now():%H:%M:%S}] {msg}", flush=True)
 
 
-# ------------------------------------------------------------------ input ---
 def load_input(cfg: dict):
     inp = cfg["input"]
     t = inp["type"]
@@ -66,6 +61,7 @@ def load_input(cfg: dict):
 
 
 def validate(adata, inp: dict) -> str | None:
+    """Raw integer counts, coordinates and the named obs columns must be present."""
     counts_key = inp.get("counts_layer", "counts")
     if counts_key is not None and counts_key not in adata.layers:
         raise ValueError(f"adata.layers['{counts_key}'] (raw counts) missing; available layers: {list(adata.layers.keys())}. "
@@ -86,11 +82,8 @@ def validate(adata, inp: dict) -> str | None:
     return counts_key
 
 
-# --------------------------------------------------------- gene programs ----
 def _clean_omnipath_cache(f: Path) -> None:
-    """nichecompass 0.3.3 writes the OmniPath network with index=False but reloads it with index_col=0, and
-    interactions without a gene symbol become NaN after the CSV round trip and crash the loader. Rewrite the
-    cache with an index column and without such rows so that load_from_disk=True works on later runs."""
+    """nichecompass 0.3.3 saves the OmniPath cache without an index and reloads it with one; rewrite it so reloads work."""
     df = pd.read_csv(f)
     if df.columns[0].startswith("Unnamed"):
         df = df.drop(columns=df.columns[0])
@@ -102,6 +95,7 @@ def _clean_omnipath_cache(f: Path) -> None:
 
 
 def build_gp_dict(cfg: dict, species: str, gp_dir: Path) -> dict:
+    """Prior gene programs: OmniPath ligand-receptor, NicheNet ligand-target, MEBOCOST enzyme-sensor (each optional)."""
     g = cfg["gene_programs"]
     gp_dir.mkdir(parents=True, exist_ok=True)
     orthologs = VENDOR / "data" / "gene_annotations" / "human_mouse_gene_orthologs.csv"
@@ -140,7 +134,6 @@ def build_gp_dict(cfg: dict, species: str, gp_dir: Path) -> dict:
     return combined
 
 
-# ------------------------------------------------------------------- main ---
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--config", required=True)
@@ -160,13 +153,14 @@ def main() -> int:
     np.random.seed(seed); torch.manual_seed(seed)
     errors, status = [], "success"
 
-    # keys as in the tutorial
+    # adata keys, as in the tutorial
     K = dict(counts_key=None, adj_key="spatial_connectivities", gp_names_key="nichecompass_gp_names",
              active_gp_names_key="nichecompass_active_gp_names", gp_targets_mask_key="nichecompass_gp_targets",
              gp_targets_categories_mask_key="nichecompass_gp_targets_categories",
              gp_sources_mask_key="nichecompass_gp_sources",
              gp_sources_categories_mask_key="nichecompass_gp_sources_categories", latent_key="nichecompass_latent")
 
+    # input
     adata = load_input(cfg)
     log(f"Loaded AnnData: {adata.n_obs} cells x {adata.n_vars} genes")
     K["counts_key"] = validate(adata, inp)
@@ -178,17 +172,13 @@ def main() -> int:
             log(f"Subsampled to {n} cells (input.subsample_n_obs) for a quick run")
     adata.obs_names = adata.obs_names.astype(str)
 
-    # 2.1 prior gene program mask
+    # prior gene programs + spatial graph + GP masks on adata
     gp_dict = build_gp_dict(cfg, cfg["species"], resolve(cfg["gene_programs"].get("cache_dir", "data/nichecompass/gene_programs")))
-
-    # 2.2 spatial neighbour graph (symmetrised, as in the tutorial); per-sample graphs when sample_key is given
     n_neigh = int(cfg["spatial_graph"]["n_neighbors"])
     sq.gr.spatial_neighbors(adata, coord_type="generic", spatial_key=spatial_key, n_neighs=n_neigh,
                             library_key=sample_key if (sample_key and adata.obs[sample_key].nunique() > 1) else None)
     adata.obsp[K["adj_key"]] = adata.obsp[K["adj_key"]].maximum(adata.obsp[K["adj_key"]].T)
     log(f"Spatial kNN graph: n_neighs={n_neigh}, edges={adata.obsp[K['adj_key']].nnz}")
-
-    # 2.3 add GP masks
     gpf = cfg["gene_programs"]
     add_gps_from_gp_dict_to_adata(
         gp_dict=gp_dict, adata=adata, gp_targets_mask_key=K["gp_targets_mask_key"],
@@ -200,7 +190,7 @@ def main() -> int:
     n_gps = len(adata.uns[K["gp_names_key"]])
     log(f"GP mask added: {n_gps} prior GPs retained for {adata.n_vars} genes")
 
-    # 3. model
+    # model + training (tutorial hyper-parameters, all from the config)
     cat_kwargs = {}
     cov_keys = m.get("cat_covariates_keys")
     if cov_keys:
@@ -231,34 +221,32 @@ def main() -> int:
     train_sec = (datetime.now() - t0).total_seconds()
     log(f"Training finished ({train_sec:.0f} s since start)")
 
-    # latent space, neighbours, UMAP, Leiden niches (tutorial section 3/4.2)
+    # niches: Leiden on the latent GP space; target_n_clusters bisects the resolution
     sc.pp.neighbors(model.adata, use_rep=K["latent_key"], key_added=K["latent_key"], random_state=seed)
     if an.get("umap", True):
         sc.tl.umap(model.adata, neighbors_key=K["latent_key"], random_state=seed)
     res = float(an.get("leiden_resolution", 0.4))
     niche_key = "latent_leiden"
-    if an.get("target_n_clusters"):   # equal-resolution rule: tune the resolution to a target cluster count
+    if an.get("target_n_clusters"):
         res, _ = cluster_to_target(model.adata, int(an["target_n_clusters"]), seed=seed, key_added=niche_key,
                                    neighbors_key=K["latent_key"], log=log)
     else:
         sc.tl.leiden(adata=model.adata, resolution=res, key_added=niche_key, neighbors_key=K["latent_key"], random_state=seed)
     log(f"Niches: {model.adata.obs[niche_key].nunique()} Leiden clusters at resolution {res:.4f}")
-
-    # save model + adata (native format, reloadable with NicheCompass.load)
     model.save(dir_path=str(model_dir), overwrite=True, save_adata=True, adata_file_name="adata.h5ad")
 
-    # ------------------------------------------------------------ exports ---
+    # outputs: contract files (labels / embedding / coordinates) plus the method's native exports
     obs = model.adata.obs
     cols = [niche_key] + [c for c in (cell_type_key, sample_key) if c]
     niches = obs[cols].copy(); niches.insert(0, "cell_id", obs.index)
     niches.rename(columns={niche_key: "niche"}).to_csv(out_dir / "niches.csv", index=False)
-    pd.DataFrame({"cell_id": obs.index, "label": obs[niche_key].astype(str).values}).to_csv(out_dir / "labels.csv", index=False)  # output contract
+    pd.DataFrame({"cell_id": obs.index, "label": obs[niche_key].astype(str).values}).to_csv(out_dir / "labels.csv", index=False)
 
     active_gps = list(model.get_active_gps())
     latent = model.get_latent_representation(only_active_gps=True)
     cols_l = active_gps if latent.shape[1] == len(active_gps) else [f"latent_{i}" for i in range(latent.shape[1])]
     pd.DataFrame(latent, index=obs.index, columns=cols_l).rename_axis("cell_id").to_csv(out_dir / "latent_active_gps.csv")
-    pd.DataFrame(latent, index=obs.index, columns=cols_l).rename_axis("cell_id").to_csv(out_dir / "embedding.csv")  # output contract
+    pd.DataFrame(latent, index=obs.index, columns=cols_l).rename_axis("cell_id").to_csv(out_dir / "embedding.csv")
     pd.Series(active_gps, name="gp_name").to_csv(out_dir / "active_gp_names.csv", index=False)
     if "X_umap" in model.adata.obsm:
         pd.DataFrame(model.adata.obsm["X_umap"], index=obs.index, columns=["UMAP1", "UMAP2"]).rename_axis("cell_id").to_csv(out_dir / "umap.csv")

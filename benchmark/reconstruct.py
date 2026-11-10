@@ -1,17 +1,8 @@
-"""Standardised region reconstruction: one shared clusterer applied to every method's output.
+"""Standardised reconstruction: re-cluster every run with one shared pipeline (kNN graph -> Leiden, bisected to the
+grid's target count) so accuracy differences reflect the representation, not each method's clusterer.
+Embedding runs use embedding.csv; label-only runs use the neighbourhood composition of their labels.
 
-    python benchmark/reconstruct.py                      # grid runs listed in benchmark/results/runs.csv
-    python benchmark/reconstruct.py --all                # every finished outputs/<method>/<run_id>
-    python benchmark/reconstruct.py outputs/banksy/x ... # given run folders            (--force redoes existing)
-    -> outputs/<method>_std/<run_id>/{labels.csv, coordinates.csv, embedding.csv, run_metadata.json}
-
-The native labels keep each method's own clusterer (Leiden, GMM, mclust, HMRF ...), so accuracy differences mix
-representation quality with clustering choice. Here every run gets the same clusterer:
-  embedding runs   kNN graph (k = 15) on embedding.csv -> Leiden, resolution bisected to the grid target (cluster_to_target)
-  label-only runs  neighbourhood composition of the native labels over the 15 nearest cells (+ self) -> same pipeline;
-                   the composition matrix is written as embedding.csv so the embedding metrics have something to score
-Target = n_target from runs.csv (grid runs), else the native cluster count. Seed = the run's seed.
-The derived runs appear as method "<method>_std" in compute_metrics / downstream_metrics / aggregate, next to the native rows.
+    python benchmark/reconstruct.py [--all | run dirs ...] [--force]   -> outputs/<method>_std/<run_id>/
 """
 import json
 import sys
@@ -34,6 +25,7 @@ sc.settings.verbosity = 0
 
 
 def composition(labels: np.ndarray, coords: np.ndarray, k: int = K_NEIGHBOURS) -> np.ndarray:
+    """Per cell: fraction of each label among its k nearest cells (+ itself)."""
     _, idx = NearestNeighbors(n_neighbors=k + 1).fit(coords).kneighbors(coords)
     cats, codes = np.unique(labels, return_inverse=True)
     onehot = np.eye(len(cats), dtype=np.float32)[codes]
@@ -41,8 +33,7 @@ def composition(labels: np.ndarray, coords: np.ndarray, k: int = K_NEIGHBOURS) -
 
 
 def knn_graph(a: sc.AnnData, rep: np.ndarray, k: int = K_NEIGHBOURS):
-    """kNN graph with Gaussian weights scaled by each cell's k-th neighbour distance, symmetrised (max). Built directly
-    because scanpy's neighbors() trips over scipy sparse arrays on large inputs (csr_array has no getnnz)."""
+    """Gaussian-weighted kNN graph in obsp (built by hand: scanpy's neighbors() breaks on csr_array with > 4k cells)."""
     n = len(rep)
     d, idx = NearestNeighbors(n_neighbors=k + 1).fit(rep).kneighbors(rep)
     d, idx = d[:, 1:], idx[:, 1:]
@@ -73,6 +64,7 @@ def reconstruct(run_dir: Path, index: dict, force: bool) -> dict | None:
     xy = co.iloc[:, :2].to_numpy(dtype=float)
     target = int(info.get("n_target") or lab.nunique())
     t0 = time.time()
+    # representation: the method's embedding, or the label composition for label-only methods
     if (run_dir / "embedding.csv").exists():
         rep = pd.read_csv(run_dir / "embedding.csv", dtype={"cell_id": str}).set_index("cell_id").loc[lab.index].to_numpy(dtype=float)
         source = "embedding"
@@ -83,6 +75,7 @@ def reconstruct(run_dir: Path, index: dict, force: bool) -> dict | None:
     a.obsm["X_rep"] = rep
     knn_graph(a, rep)
     res, n = cluster_to_target(a, target, seed=seed, method="leiden", key_added="std", log=lambda *x: None)
+    # write the output contract for the derived run
     out.mkdir(parents=True, exist_ok=True)
     pd.DataFrame({"cell_id": lab.index, "label": a.obs["std"].astype(str).to_numpy()}).to_csv(out / "labels.csv", index=False)
     co.reset_index().to_csv(out / "coordinates.csv", index=False)

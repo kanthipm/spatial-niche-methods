@@ -1,6 +1,5 @@
 #!/usr/bin/env Rscript
-# Run BANKSY (official R package, prabhakarlab/Banksy) from a YAML config.
-# Workflow follows the package README and the domain-segment / multi-sample vignettes.
+# BANKSY (prabhakarlab/Banksy) from a YAML config, following the package README and domain-segmentation vignette.
 
 suppressPackageStartupMessages({
   library(optparse)
@@ -32,7 +31,7 @@ dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
 t0 <- Sys.time()
 msg <- function(...) cat(sprintf("[%s] ", format(Sys.time(), "%H:%M:%S")), sprintf(...), "\n", sep = "")
 
-# ---------------------------------------------------------------- input -----
+# input -> SpatialExperiment (prepared folders, bundled data, CSV, mtx or rds)
 read_coords <- function(path, id_col, x_col, y_col, z_col = NULL) {
   df <- fread(path)
   for (c in c(id_col, x_col, y_col, z_col)) if (!c %in% names(df)) stop("coordinates file missing column: ", c)
@@ -82,7 +81,7 @@ build_spe <- function(cfg) {
     if (!inherits(se, "SpatialExperiment")) stop("RDS must contain a SpatialExperiment")
     return(se)
   }
-  if (inp$type == "prepared") {   # datasets/README.md format; one folder or a list of folders (one per sample)
+  if (inp$type == "prepared") {
     dirs <- resolve(unlist(if (!is.null(inp$paths)) inp$paths else inp$path))
     parts <- lapply(dirs, function(d) {
       for (f in c("counts.mtx", "genes.tsv", "cells.tsv", "cells.csv")) if (!file.exists(file.path(d, f))) stop("prepared sample folder missing ", f, ": ", d)
@@ -136,7 +135,7 @@ msg("SpatialExperiment: %d genes x %d cells", nrow(se), ncol(se))
 group <- cfg$banksy$group
 if (!is.null(group) && !group %in% colnames(colData(se))) stop("group column not in colData: ", group)
 
-# ----------------------------------------------------------- QC + norm ------
+# optional QC on total counts; normalisation to mean library size (as in the README)
 aname <- cfg$assay_name
 if (is.null(aname)) aname <- "counts"
 if (isTRUE(cfg$qc$enabled)) {
@@ -157,7 +156,7 @@ if (isTRUE(cfg$normalize)) {
 }
 if (!aname %in% assayNames(se)) stop("assay '", aname, "' not found; available: ", paste(assayNames(se), collapse = ", "))
 
-# ---------------------------------------------------------------- BANKSY ----
+# BANKSY: neighbour-augmented PCA, then Leiden (target_n_clusters bisects the resolution), optional smoothing
 b <- cfg$banksy
 lambda <- as.numeric(b$lambda)
 msg("runBanksyPCA: mode=%s lambda=%s k_geom=%d npcs=%d use_agf=%s lazy=%s",
@@ -171,7 +170,7 @@ if (isTRUE(cfg$umap)) {
   se <- runBanksyUMAP(se, use_agf = b$use_agf, lambda = lambda, npcs = b$npcs, group = group, seed = b$seed)
 }
 cl <- cfg$clustering
-if (!is.null(cl$target_n_clusters)) {   # equal-resolution rule: bisection on the Leiden resolution
+if (!is.null(cl$target_n_clusters)) {
   target <- as.integer(cl$target_n_clusters)
   n_at <- function(r) { set.seed(b$seed); s <- clusterBanksy(se, use_agf = b$use_agf, lambda = lambda[1], npcs = b$npcs, algo = cl$algo,
                         k_neighbors = cl$k_neighbors, resolution = r, seed = b$seed); length(unique(colData(s)[[tail(clusterNames(s), 1)]])) }
@@ -200,12 +199,11 @@ if (isTRUE(cl$smooth_labels)) {
 cnames <- clusterNames(se)
 msg("Cluster columns: %s", paste(cnames, collapse = ", "))
 
-# ---------------------------------------------------------------- outputs ---
+# outputs: contract files (labels / embedding / coordinates / run_metadata) plus BANKSY's own tables
 ids <- colnames(se)
 cl_df <- data.frame(cell_id = ids, as.data.frame(colData(se)[, cnames, drop = FALSE]), check.names = FALSE)
 for (nm in cnames) cl_df[[paste0(nm, "_n")]] <- NULL
 fwrite(cl_df, file.path(out_dir, "clusters.csv"))
-# output contract (datasets/README.md / docs/BENCHMARK_DESIGN.md): labels.csv = final label per cell, embedding.csv
 label_col <- if (any(grepl("_smooth$", cnames))) tail(grep("_smooth$", cnames, value = TRUE), 1) else tail(cnames, 1)
 fwrite(data.frame(cell_id = ids, label = colData(se)[[label_col]]), file.path(out_dir, "labels.csv"))
 emb_name <- grep("^PCA_", reducedDimNames(se), value = TRUE)[1]

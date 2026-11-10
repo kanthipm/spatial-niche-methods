@@ -1,15 +1,8 @@
-"""Stage one: which label-free metrics predict reference-label agreement, on the labelled datasets?
+"""Stage one: which label-free metrics track the reference-label metrics on the labelled datasets?
+Units = method x dataset x sample, seeds averaged. Spearman rho per dataset (lower-is-better metrics sign-flipped),
+then leave-one-group-out ridge: all label-free metrics -> one accuracy metric, rho on the held-out group.
 
-    python benchmark/alignment.py            # results/metrics.csv (+ downstream.csv) -> results/alignment.csv, alignment.md
-
-Units are method x dataset x sample with seeds averaged (seeds of one method are not independent runs). For every
-label-free metric x accuracy metric (ari, nmi, ami, macro_f1, and the *_fine versions where a dataset has two label
-levels): Spearman rho within each dataset, and the n-weighted mean of those within-dataset rhos. Lower-is-better
-metrics are sign-flipped so positive rho always means "agrees with the labels".
-Held-out validation: groups = `group` in runs.csv (dataset, or dataset:donor for DLPFC). Leave one group out, fit a
-ridge regression of the accuracy metric on the z-scored label-free metrics using the other groups, and report the
-Spearman rho between predicted and actual accuracy on the held-out group (mean over groups) - the honest estimate of
-how well the label-free metrics together predict ground-truth agreement on a dataset they were not tuned on.
+    python benchmark/alignment.py   -> results/alignment.csv, alignment_heldout.csv, alignment.md
 """
 import sys
 from pathlib import Path
@@ -22,14 +15,14 @@ from sklearn.linear_model import Ridge
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT / "benchmark" / "results"
 ACCURACY = ["ari", "nmi", "ami", "macro_f1", "ari_fine", "nmi_fine", "ami_fine", "macro_f1_fine"]
-LABEL_FREE = {"chaos": -1, "pas": -1, "emb_silhouette": 1, "stability_ari": 1, "runtime_sec": -1,
+LABEL_FREE = {"chaos": -1, "pas": -1, "emb_silhouette": 1, "stability_ari": 1, "runtime_sec": -1,     # value = direction
               "marker_frac": 1, "marker_unique": 1, "markers_median": 1, "program_r2_niche": 1, "program_gain_celltype": 1,
               "program_gain_spatial": 1, "repro_frac": 1, "repro_jaccard": 1, "repro_corr": 1}
 MIN_UNITS = 5
 
 
 def units(m: pd.DataFrame) -> pd.DataFrame:
-    """Average seeds: one row per method x dataset x sample (group kept)."""
+    """One row per method x dataset x sample, seeds averaged."""
     keys = ["method", "dataset", "sample"]
     num = [c for c in m.columns if c in ACCURACY or c in LABEL_FREE]
     u = m.groupby(keys, dropna=False)[num].mean().reset_index()
@@ -56,7 +49,6 @@ def within_dataset(u: pd.DataFrame) -> pd.DataFrame:
 
 
 def held_out(u: pd.DataFrame) -> pd.DataFrame:
-    """Leave-one-group-out ridge: all label-free metrics -> one accuracy metric; rho on the held-out group."""
     rows = []
     feats = [f for f in LABEL_FREE if f in u.columns and u[f].notna().mean() >= 0.8]
     for acc in ACCURACY:
@@ -73,7 +65,7 @@ def held_out(u: pd.DataFrame) -> pd.DataFrame:
             Xtr, Xte = tr[feats].fillna(med), te[feats].fillna(med)
             mu, sd = Xtr.mean(), Xtr.std().replace(0, 1)
             Xtr, Xte = (Xtr - mu) / sd, (Xte - mu) / sd
-            for f in feats:                       # sign-flip so coefficients are comparable
+            for f in feats:
                 Xtr[f], Xte[f] = LABEL_FREE[f] * Xtr[f], LABEL_FREE[f] * Xte[f]
             model = Ridge(alpha=1.0).fit(Xtr, tr[acc])
             pred = model.predict(Xte)
@@ -107,6 +99,7 @@ def main():
         return 1
     wd.to_csv(RESULTS / "alignment.csv", index=False)
     ho.to_csv(RESULTS / "alignment_heldout.csv", index=False)
+    # markdown report
     acc_present = [a for a in ACCURACY if a in wd["accuracy"].unique()] if not wd.empty else []
     md = ["# Label-free vs reference-label metrics (stage one)", "",
           f"{len(u)} units (method x sample, seeds averaged) from {m['run_dir'].nunique()} runs, {u['method'].nunique()} methods, "
