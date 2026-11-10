@@ -1,10 +1,3 @@
-"""Run CellCharter (CSOgroup/cellcharter) from a YAML config.
-
-Reproduces docs/notebooks/cosmx_human_nsclc.ipynb with the authors' functions:
-filter -> normalize_total/log1p -> scVI (batch = sample) -> sq.gr.spatial_neighbors -> cc.gr.aggregate_neighbors
--> cc.tl.ClusterAutoK (or cc.tl.Cluster with fixed k) -> predict.  Writes the output contract
-(labels.csv, embedding.csv, coordinates.csv, run_metadata.json) plus native results.
-"""
 from __future__ import annotations
 
 import argparse

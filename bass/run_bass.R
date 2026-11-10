@@ -1,8 +1,4 @@
 #!/usr/bin/env Rscript
-# Run BASS (zhengli09/BASS, official R package) from a YAML config.
-# Workflow = the authors' vignette (https://zhengli09.github.io/BASS-Analysis/):
-#   createBASSObject(X, xy, C, R, ...) -> BASS.preprocess -> BASS.run -> BASS.postprocess -> BASS@results$c / $z
-# X = list of genes x cells count matrices (one per sample), xy = list of cells x 2 coordinate matrices.
 suppressPackageStartupMessages({
   library(optparse); library(yaml); library(jsonlite); library(data.table); library(Matrix); library(BASS)
 })

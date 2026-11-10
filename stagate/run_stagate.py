@@ -1,9 +1,3 @@
-"""Run STAGATE (QIFEIDKN/STAGATE_pyG) from a YAML config.
-
-Follows the authors' pyG tutorial (stagate.readthedocs.io T7): filter_genes -> highly_variable_genes (seurat_v3)
--> normalize_total(1e4) -> log1p -> STAGATE_pyG.Cal_Spatial_Net(rad_cutoff | k_cutoff) -> train_STAGATE
--> sc.pp.neighbors(use_rep='STAGATE') -> louvain/leiden.  Writes the output contract + native results.
-"""
 from __future__ import annotations
 
 import argparse
