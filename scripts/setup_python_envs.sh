@@ -15,7 +15,7 @@ NC=envs/nichecompass/bin/python
 # CPU build; for CUDA use e.g. --index-url https://download.pytorch.org/whl/cu124 and torch-2.6.0+cu124.html
 uv pip install --python $NC "torch==2.6.0" --index-url https://download.pytorch.org/whl/cpu
 uv pip install --python $NC pyg_lib torch_scatter torch_sparse -f https://data.pyg.org/whl/torch-2.6.0+cpu.html
-uv pip install --python $NC -e vendor/nichecompass
+uv pip install --python $NC -e vendor/nichecompass scikit-misc
 uv pip install --python $NC "setuptools<81" pyyaml squidpy gdown igraph leidenalg
 $NC -W ignore -c "import nichecompass, torch, torch_sparse; print('nichecompass', nichecompass.__version__, 'torch', torch.__version__)"
 
