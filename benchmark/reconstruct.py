@@ -1,9 +1,3 @@
-"""Standardised reconstruction: re-cluster every run with one shared pipeline (kNN graph -> Leiden, bisected to the
-grid's target count) so accuracy differences reflect the representation, not each method's clusterer.
-Embedding runs use embedding.csv; label-only runs use the neighbourhood composition of their labels.
-
-    python benchmark/reconstruct.py [--all | run dirs ...] [--force]   -> outputs/<method>_std/<run_id>/
-"""
 import json
 import sys
 import time

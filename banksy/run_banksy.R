@@ -1,6 +1,4 @@
 #!/usr/bin/env Rscript
-# BANKSY (prabhakarlab/Banksy) from a YAML config, following the package README and domain-segmentation vignette.
-
 suppressPackageStartupMessages({
   library(optparse)
   library(yaml)

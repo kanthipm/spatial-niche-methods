@@ -1,5 +1,3 @@
-"""GraphSAGE baseline (not a published method): SAGEConv autoencoder on the spatial kNN graph, trained to reconstruct
-expression; embedding clustered with Leiden. Measures what the published methods add over a generic GNN."""
 from __future__ import annotations
 
 import argparse

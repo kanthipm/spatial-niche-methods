@@ -1,4 +1,3 @@
-"""NicheCompass (Lotfollahi-lab/nichecompass) from a YAML config, following the authors' single-sample tutorial."""
 from __future__ import annotations
 
 import argparse
