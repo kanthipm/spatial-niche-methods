@@ -1,3 +1,10 @@
+"""Run scNiche (ZJUFanLab/scNiche) from a YAML config.
+
+Follows the authors' tutorial (vendor/scNiche/tutorial/tutorial_STARmap.ipynb): normalize_total/log1p ->
+sn.pp.cal_spatial_neighbors (cell-type composition view) -> sn.pp.cal_spatial_exp (neighbour expression view)
+-> sn.pp.prepare_data -> sn.tr.Runner(...).fit(lr, epochs) -> sn.tr.clustering(target_k).
+Needs a cell-type column. Output contract: labels.csv, embedding.csv (X_scniche), coordinates.csv, run_metadata.json.
+"""
 from __future__ import annotations
 
 import argparse

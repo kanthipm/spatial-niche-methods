@@ -1,3 +1,14 @@
+"""Run CytoCommunity (tanlabcode/CytoCommunity, unsupervised mode) from a YAML config.
+
+The authors ship the method as four step scripts with hard-coded hyperparameters
+(vendor/CytoCommunity/Tutorial/Unsupervised/Step1..Step4). This runner executes the same code with the
+hyperparameters read from the config:
+  Step1  KNN graph on coordinates + one-hot cell-type node attributes  -> torch_geometric Data
+  Step2  GraphConv + MinCut pooling (authors' sparse_mincut_pool.py, imported from the vendored tutorial),
+         Num_Run independent runs, soft TCN assignment per run
+  Step3  majority voting over runs (authors' Step3_TCNEnsemble.R, diceR::majority_voting) via Rscript
+Input = cell-type labels + coordinates only (no expression).  Output contract: labels.csv (TCN per cell).
+"""
 from __future__ import annotations
 
 import argparse

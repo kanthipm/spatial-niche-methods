@@ -1,3 +1,11 @@
+"""Run GraphST (JinmiaoChenLab/GraphST) from a YAML config.
+
+Follows the authors' tutorial flow (GraphST constructor + train + GraphST.utils.clustering):
+preprocess (HVG seurat_v3 3000 if > 3000 genes, normalize_total 1e4, log1p, scale) -> KNN interaction graph
+-> contrastive labels + features -> GraphST(...).train() -> clustering(n_clusters, leiden|louvain|mclust).
+NOTE: GraphST stores a dense n_cells x n_cells adjacency (even with datatype Stereo/Slide), so memory is O(n^2):
+~5 GB at 36k cells. Subsample or split large samples.
+"""
 from __future__ import annotations
 
 import argparse

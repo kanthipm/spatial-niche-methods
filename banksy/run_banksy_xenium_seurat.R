@@ -1,3 +1,9 @@
+# BANKSY domain segmentation on one Xenium sample stored as a Seurat object (cluster workflow).
+# Needs R >= 4.4 (OnDemand image ondemand_bioconductor-4.4.2.sif), Seurat, and:
+#   remotes::install_github("prabhakarlab/Banksy"); remotes::install_github("satijalab/seurat-wrappers")
+# Follows https://github.com/satijalab/seurat-wrappers/blob/master/docs/banksy.md ("Scaling to large datasets").
+# Tested locally on the package hippocampus data via banksy/run_banksy_seurat_example.R.
+
 library(Seurat)
 library(SeuratWrappers)
 library(Banksy)

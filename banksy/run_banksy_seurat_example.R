@@ -1,3 +1,8 @@
+# Seurat-style BANKSY run on the package's hippocampus data, following
+# https://github.com/satijalab/seurat-wrappers/blob/master/docs/banksy.md
+# ("locations provided explicitly" + "scaling to large datasets" sections).
+# Same shape as the Xenium script: swap the CreateSeuratObject block for readRDS(<your .rds>).
+
 library(Seurat)
 library(SeuratWrappers)
 library(Banksy)

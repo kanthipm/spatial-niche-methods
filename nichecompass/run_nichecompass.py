@@ -8,7 +8,7 @@ from datetime import datetime
 from pathlib import Path
 
 warnings.filterwarnings("ignore")
-for _s in (sys.stdout, sys.stderr):  # the trainer prints unicode progress bars; Windows consoles default to cp1252
+for _s in (sys.stdout, sys.stderr):
     if hasattr(_s, "reconfigure"):
         _s.reconfigure(errors="replace")
 
@@ -30,7 +30,7 @@ from common.anndata_io import (REPO_ROOT, anndata_from_csv, anndata_from_prepare
                                resolve, write_metadata)
 
 VENDOR = REPO_ROOT / "vendor" / "nichecompass"
-TUTORIAL_GDRIVE_ID = "1MOjIyue7a-JDAcnAseqIljDyoO7KtH99"  # starmap_plus_mouse_cns_batch1.h5ad (tutorial data)
+TUTORIAL_GDRIVE_ID = "1MOjIyue7a-JDAcnAseqIljDyoO7KtH99"
 
 
 def log(msg: str) -> None:
@@ -60,7 +60,6 @@ def load_input(cfg: dict):
 
 
 def validate(adata, inp: dict) -> str | None:
-    """Raw integer counts, coordinates and the named obs columns must be present."""
     counts_key = inp.get("counts_layer", "counts")
     if counts_key is not None and counts_key not in adata.layers:
         raise ValueError(f"adata.layers['{counts_key}'] (raw counts) missing; available layers: {list(adata.layers.keys())}. "
@@ -82,7 +81,6 @@ def validate(adata, inp: dict) -> str | None:
 
 
 def _clean_omnipath_cache(f: Path) -> None:
-    """nichecompass 0.3.3 saves the OmniPath cache without an index and reloads it with one; rewrite it so reloads work."""
     df = pd.read_csv(f)
     if df.columns[0].startswith("Unnamed"):
         df = df.drop(columns=df.columns[0])
@@ -94,7 +92,6 @@ def _clean_omnipath_cache(f: Path) -> None:
 
 
 def build_gp_dict(cfg: dict, species: str, gp_dir: Path) -> dict:
-    """Prior gene programs: OmniPath ligand-receptor, NicheNet ligand-target, MEBOCOST enzyme-sensor (each optional)."""
     g = cfg["gene_programs"]
     gp_dir.mkdir(parents=True, exist_ok=True)
     orthologs = VENDOR / "data" / "gene_annotations" / "human_mouse_gene_orthologs.csv"
@@ -152,14 +149,14 @@ def main() -> int:
     np.random.seed(seed); torch.manual_seed(seed)
     errors, status = [], "success"
 
-    # adata keys, as in the tutorial
+
     K = dict(counts_key=None, adj_key="spatial_connectivities", gp_names_key="nichecompass_gp_names",
              active_gp_names_key="nichecompass_active_gp_names", gp_targets_mask_key="nichecompass_gp_targets",
              gp_targets_categories_mask_key="nichecompass_gp_targets_categories",
              gp_sources_mask_key="nichecompass_gp_sources",
              gp_sources_categories_mask_key="nichecompass_gp_sources_categories", latent_key="nichecompass_latent")
 
-    # input
+
     adata = load_input(cfg)
     log(f"Loaded AnnData: {adata.n_obs} cells x {adata.n_vars} genes")
     K["counts_key"] = validate(adata, inp)
@@ -170,13 +167,13 @@ def main() -> int:
             adata = adata[np.sort(rng.choice(adata.n_obs, n, replace=False))].copy()
             log(f"Subsampled to {n} cells (input.subsample_n_obs) for a quick run")
     adata.obs_names = adata.obs_names.astype(str)
-    n_top = inp.get("n_top_genes")   # gene rule: top HVGs on whole-transcriptome data, all genes on targeted panels
+    n_top = inp.get("n_top_genes")
     if n_top and adata.n_vars > int(n_top):
         sc.pp.highly_variable_genes(adata, flavor="seurat_v3", n_top_genes=int(n_top), layer=K["counts_key"])
         adata = adata[:, adata.var["highly_variable"]].copy()
         log(f"Kept {adata.n_vars} highly variable genes (input.n_top_genes)")
 
-    # prior gene programs + spatial graph + GP masks on adata
+
     gp_dict = build_gp_dict(cfg, cfg["species"], resolve(cfg["gene_programs"].get("cache_dir", "data/nichecompass/gene_programs")))
     n_neigh = int(cfg["spatial_graph"]["n_neighbors"])
     sq.gr.spatial_neighbors(adata, coord_type="generic", spatial_key=spatial_key, n_neighs=n_neigh,
@@ -194,7 +191,7 @@ def main() -> int:
     n_gps = len(adata.uns[K["gp_names_key"]])
     log(f"GP mask added: {n_gps} prior GPs retained for {adata.n_vars} genes")
 
-    # model + training (tutorial hyper-parameters, all from the config)
+
     cat_kwargs = {}
     cov_keys = m.get("cat_covariates_keys")
     if cov_keys:
@@ -225,7 +222,7 @@ def main() -> int:
     train_sec = (datetime.now() - t0).total_seconds()
     log(f"Training finished ({train_sec:.0f} s since start)")
 
-    # niches: Leiden on the latent GP space; target_n_clusters bisects the resolution
+
     sc.pp.neighbors(model.adata, use_rep=K["latent_key"], key_added=K["latent_key"], random_state=seed)
     if an.get("umap", True):
         sc.tl.umap(model.adata, neighbors_key=K["latent_key"], random_state=seed)
@@ -239,7 +236,7 @@ def main() -> int:
     log(f"Niches: {model.adata.obs[niche_key].nunique()} Leiden clusters at resolution {res:.4f}")
     model.save(dir_path=str(model_dir), overwrite=True, save_adata=True, adata_file_name="adata.h5ad")
 
-    # outputs: contract files (labels / embedding / coordinates) plus the method's native exports
+
     obs = model.adata.obs
     cols = [niche_key] + [c for c in (cell_type_key, sample_key) if c]
     niches = obs[cols].copy(); niches.insert(0, "cell_id", obs.index)

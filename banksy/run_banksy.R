@@ -16,7 +16,6 @@ opt <- parse_args(OptionParser(option_list = list(
 )))
 if (is.null(opt$config)) stop("--config is required")
 
-# YAML 1.1 treats bare y/n as booleans; keep them as strings so column names like "y" survive
 yaml_handlers <- list("bool#yes" = function(x) if (tolower(x) %in% c("y")) x else TRUE,
                       "bool#no" = function(x) if (tolower(x) %in% c("n")) x else FALSE)
 cfg <- yaml::read_yaml(opt$config, handlers = yaml_handlers)
@@ -29,7 +28,6 @@ dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
 t0 <- Sys.time()
 msg <- function(...) cat(sprintf("[%s] ", format(Sys.time(), "%H:%M:%S")), sprintf(...), "\n", sep = "")
 
-# input -> SpatialExperiment (prepared folders, bundled data, CSV, mtx or rds)
 read_coords <- function(path, id_col, x_col, y_col, z_col = NULL) {
   df <- fread(path)
   for (c in c(id_col, x_col, y_col, z_col)) if (!c %in% names(df)) stop("coordinates file missing column: ", c)
@@ -133,7 +131,6 @@ msg("SpatialExperiment: %d genes x %d cells", nrow(se), ncol(se))
 group <- cfg$banksy$group
 if (!is.null(group) && !group %in% colnames(colData(se))) stop("group column not in colData: ", group)
 
-# optional QC on total counts; normalisation to mean library size (as in the README)
 aname <- cfg$assay_name
 if (is.null(aname)) aname <- "counts"
 if (isTRUE(cfg$qc$enabled)) {
@@ -154,7 +151,6 @@ if (isTRUE(cfg$normalize)) {
 }
 if (!aname %in% assayNames(se)) stop("assay '", aname, "' not found; available: ", paste(assayNames(se), collapse = ", "))
 
-# BANKSY: neighbour-augmented PCA, then Leiden (target_n_clusters bisects the resolution), optional smoothing
 b <- cfg$banksy
 lambda <- as.numeric(b$lambda)
 msg("runBanksyPCA: mode=%s lambda=%s k_geom=%d npcs=%d use_agf=%s lazy=%s",
@@ -197,7 +193,6 @@ if (isTRUE(cl$smooth_labels)) {
 cnames <- clusterNames(se)
 msg("Cluster columns: %s", paste(cnames, collapse = ", "))
 
-# outputs: contract files (labels / embedding / coordinates / run_metadata) plus BANKSY's own tables
 ids <- colnames(se)
 cl_df <- data.frame(cell_id = ids, as.data.frame(colData(se)[, cnames, drop = FALSE]), check.names = FALSE)
 for (nm in cnames) cl_df[[paste0(nm, "_n")]] <- NULL

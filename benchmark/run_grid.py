@@ -1,3 +1,7 @@
+"""Generate one config per (dataset, sample, method, seed) from benchmark/grid.yaml and run them one after another.
+
+    python benchmark/run_grid.py [--methods ...] [--datasets ...] [--samples ...] [--seeds ...] [--dry-run] [--force]
+"""
 import argparse
 import csv
 import json

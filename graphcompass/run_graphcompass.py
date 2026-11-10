@@ -1,3 +1,8 @@
+"""Run GraphCompass (theislab/graphcompass) analyses from a YAML config.
+
+Follows notebooks/tutorials/MIBITOF_breast_cancer.ipynb for the three analysis levels, and
+notebooks/cellular_neighborhoods/01_*.ipynb + 02_*_python.ipynb for the neighborhood-enrichment GLM.
+"""
 from __future__ import annotations
 
 import argparse

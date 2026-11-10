@@ -1,3 +1,8 @@
+# Shared launcher: run a Python method script inside its own virtual environment from R.
+# Used by graphcompass/run_graphcompass.R and nichecompass/run_nichecompass.R.
+# The venv python is located at envs/<method>/Scripts/python.exe (Windows) or envs/<method>/bin/python,
+# or override with the environment variable <METHOD>_PYTHON (e.g. GRAPHCOMPASS_PYTHON).
+
 run_python_method <- function(method, script, args = commandArgs(trailingOnly = TRUE)) {
   this_file <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
   repo_root <- normalizePath(file.path(dirname(this_file), ".."), mustWork = TRUE)
