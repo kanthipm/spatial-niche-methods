@@ -10,7 +10,7 @@ benchmark/reconstruct.py     standardised reconstruction: one shared clusterer o
 benchmark/downstream_metrics.py label-free metrics from labels + prepared counts -> results/downstream.csv, markers/, programs/
 benchmark/alignment.py       stage one: label-free metrics vs reference-label metrics on labelled runs -> results/alignment.md
 benchmark/aggregate.R        ranks per dataset x metric, mean ranks -> results/summary.md, ranks_heatmap.png
-benchmark/programs/*.yaml    gene programs for program_eta2 (glioma.yaml: Neftel states, hypoxia, proliferation, immune, vascular)
+benchmark/programs/*.yaml    gene programs for program_r2 (held-out program prediction) (glioma.yaml: Neftel states, hypoxia, proliferation, immune, vascular)
 ```
 
 ## Run
@@ -44,7 +44,7 @@ Python: any env with pandas, scipy, scikit-learn, pyyaml (`envs/stagate` or `env
   (authors' graph construction is part of the method).
 - radius for radius-graph methods (STAGATE) from `dataset.yaml` (`radius_um`, or `radius` in the data's units: STARmap's
   radius is calibrated to ~28 neighbours per cell, what 50 um gives on Xenium); number of HVGs (`n_top_genes`, 3000 for
-  whole-transcriptome DLPFC) for methods with an HVG step (STAGATE, GraphST, BASS, GraphSAGE).
+  whole-transcriptome DLPFC) for methods with an HVG step (STAGATE, GraphST, BASS, GraphSAGE, NicheCompass; BANKSY and CellCharter still see all genes, to be unified).
 - cell-type column passed to methods that use it; CytoCommunity and scNiche are skipped on datasets without one;
   BASS gets C = number of cell types.
 
