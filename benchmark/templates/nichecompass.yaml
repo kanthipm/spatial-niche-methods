@@ -11,6 +11,7 @@ input:
   cell_type_key: null
   sample_key: sample_id
   subsample_n_obs: null
+  n_top_genes: null
 gene_programs:
   cache_dir: data/nichecompass/gene_programs
   omnipath: true

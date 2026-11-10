@@ -171,6 +171,11 @@ def main() -> int:
             adata = adata[np.sort(rng.choice(adata.n_obs, n, replace=False))].copy()
             log(f"Subsampled to {n} cells (input.subsample_n_obs) for a quick run")
     adata.obs_names = adata.obs_names.astype(str)
+    n_top = inp.get("n_top_genes")   # gene rule: top HVGs on whole-transcriptome data, all genes on targeted panels
+    if n_top and adata.n_vars > int(n_top):
+        sc.pp.highly_variable_genes(adata, flavor="seurat_v3", n_top_genes=int(n_top), layer=K["counts_key"])
+        adata = adata[:, adata.var["highly_variable"]].copy()
+        log(f"Kept {adata.n_vars} highly variable genes (input.n_top_genes)")
 
     # prior gene programs + spatial graph + GP masks on adata
     gp_dict = build_gp_dict(cfg, cfg["species"], resolve(cfg["gene_programs"].get("cache_dir", "data/nichecompass/gene_programs")))
