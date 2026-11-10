@@ -23,7 +23,7 @@ uv venv envs\nichecompass --python 3.10
 $nc = "envs\nichecompass\Scripts\python.exe"
 uv pip install --python $nc "torch==2.6.0" --index-url https://download.pytorch.org/whl/cpu
 uv pip install --python $nc pyg_lib torch_scatter torch_sparse -f https://data.pyg.org/whl/torch-2.6.0+cpu.html
-uv pip install --python $nc -e vendor\nichecompass
+uv pip install --python $nc -e vendor\nichecompass scikit-misc
 uv pip install --python $nc "setuptools<81" pyyaml squidpy gdown igraph leidenalg   # igraph+leidenalg for scanpy Leiden
 & $nc -W ignore -c "import nichecompass, torch, torch_sparse; print('nichecompass', nichecompass.__version__, 'torch', torch.__version__, 'cuda', torch.cuda.is_available())"
 
